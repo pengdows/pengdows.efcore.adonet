@@ -143,11 +143,52 @@ single-writer database that can be opened by another process refuses to migrate 
 This project does not control writers during normal use: that cannot be done reliably from an EF Core provider, and it is what
 pengdows.crud is for.
 
+## Relationship to `pengdows.crud`
+
+`pengdows.efcore.adonet` makes EF Core providers smaller, more reusable, and more consistent. It keeps EF Core's programming
+and execution model: LINQ queries, `DbContext`, change tracking, EF transactions, and provider-managed connection lifetimes.
+It does not provide the execution coordinator or operational policies that distinguish [`pengdows.crud`](https://github.com/pengdows/pengdows.crud),
+a SQL-first DAL. Those are different layers with different goals; improving EF Core's provider foundation does not make EF Core
+equivalent to CRUD.
+
+| Capability | EF Core runtime | `pengdows.efcore.adonet` | StormGate EF integration | Extra application infrastructure | `pengdows.crud` |
+|---|---|---|---|---|---|
+| LINQ, mapping, change tracking, `SaveChanges` | Built in | Supplies shared provider plumbing and dialect plugins | — | — | Not its model; explicit SQL and gateways |
+| Transactions and provider execution strategies | Built in, provider-dependent | Supplies common ADO.NET transaction plumbing | — | Coordinate routing, retries, idempotency, and transaction affinity when needed | Integrated with its connection and transaction execution |
+| Read/write profiles and intent routing | Separate options and context factories can be configured | No routing policy | Can limit connection use | Own the profiles, factories, routing, and transaction affinity | Read/write pools and intent-aware execution |
+| Connection admission | No shared admission governor | No governor | Bounds concurrent open/in-use EF connection leases per shared `StormGate`; saturation fails with timeout/backpressure | Share and size gates; decide how saturation interacts with retries | Coordinated reader/writer pool governors, reserves, limits, and backpressure |
+| Read-only enforcement | No universal switch covering every write path | No read-only policy | No write blocking | Prefer database permissions/read-only sessions; cover tracked saves, set-based DML, and raw commands | Read/write modes, read-only connections/transactions, and write refusal |
+| Single-writer policy | No operation-level policy | Migration locks only for applicable engines | Connection limit only; not writer-aware scheduling | Coordinate complete write operations and transaction lifetimes | `SingleWriter` governor mode with writer preference |
+| One persistent connection | An external `DbConnection` can be supplied | Accepts connections and follows EF lifecycle | Open/close interception does not govern work on an already-open connection | Own the connection, serialize access, and handle recovery/disposal | `SingleConnection` mode owns and serializes the shared connection |
+| Keep a database loaded while idle | No sentinel mode | No sentinel mode | No sentinel mode | Own and recover a sentinel connection per applicable pool | `PreventDatabaseUnload` mode uses passive sentinels |
+| SQL dialect, type mappings, provider translation | Provider-specific | Shared EF provider base plus database dialects | — | — | Database-aware SQL-first dialect and gateways |
+| Audit fields, business-key gateway operations, operational metrics | Some overlap through EF features and diagnostics | No CRUD gateway or CRUD metrics subsystem | Admission-related behavior only | Add domain, gateway, and metrics policies | Gateways, audit resolver, concurrency/version handling, and database metrics |
+
+StormGate is useful when EF Core needs bounded connection admission. Register a long-lived `StormGate` and share its interceptor
+across the contexts it should govern. A single shared gate provides one admission budget; separate gates have independent budgets.
+Neither arrangement supplies CRUD's separate read/write budgets, adaptive concurrency, writer fairness, operation scheduling,
+or coordinated pool metrics. EF execution strategies can retry transient failures; when a gate timeout is classified as transient,
+that retry policy can retry admission failures too, so the application must choose and test the desired behavior.
+
+An application can assemble read and write `DbContext` options and factories, StormGate, database-enforced read-only sessions,
+interceptors, routing, retry rules, and synchronization. That can approximate selected behaviors, but configuration alone does not
+create an operation coordinator. In particular, `Max Pool Size=1` limits one ADO.NET pool; it does not coordinate readers and
+writers, guarantee fairness, or coordinate other pools and processes. Likewise, supplying one `DbConnection` is supported by EF
+Core, but safely sharing it requires application-owned lifetime and serialization policy. See [the detailed comparison](docs/EFCORE-VS-CRUD.md)
+for the boundaries and assembly work involved.
+
 **Not supported: Google Cloud Spanner's native ADO.NET provider** (`Google.Cloud.Spanner.Data`). It does not satisfy the ADO.NET
 contract that pengdows.crud and pengdows.efcore.adonet require: our conformance tests identify violations that prevent reliable
 provider substitution. We will not add provider-specific workarounds that compromise correctness or the shared architecture.
-Support will be reconsidered when those defects are corrected and verified. Spanner remains supported in pengdows.crud through
-Npgsql and PGAdapter, using its PostgreSQL interface.
+
+We reported the defects to `googleapis/google-cloud-dotnet` as PRs and issues (#16037, #16041–#16056). The maintainer has not
+accepted them as proposed. She says the library does not aim to conform to the third-party suite, sets a high bar for
+behavior changes, disputes the contract reading for some of the cases, and asks for production repros rather than emulator
+ones. The PRs are waiting on the multi-approver review Google requires, so none has merged. The full record is in
+[docs/UPSTREAM.md](https://github.com/pengdows/pengdows.AdoNetApiTest.conformance/blob/main/docs/UPSTREAM.md) in the conformance repo.
+
+Support will be reconsidered when those fixes are merged and verified against production Spanner. Spanner remains supported in
+pengdows.crud through Npgsql and PGAdapter, using its PostgreSQL interface.
 
 ## Size
 
@@ -216,9 +257,10 @@ us, the core plus the MySQL plugin, since a MySQL user runs both). Measured 2026
 † Historical snapshot: measured on commit `d238404` on 2026-10-26 and not re-run. The 1,692 failures in that run have not been
 examined again here; the current MySQL results are the specification and provider runs below.
 
-The fresh EF Core 10 MySQL specification run (MySqlConnector) is **29,903 passed / 0 failed / 437 skipped / 30,340 total**;
-the provider test run covers both MySqlConnector and MySql.Data (**289 passed / 0 failed / 2 skipped**). These are result
-counts, not code-coverage percentages; the machine-readable ledger is `docs/specification-results/mysql-full-review.tsv`.
+The latest recorded EF Core 10 MySQL specification run (MySqlConnector) is **29,923 passed / 0 failed / 425 skipped / 30,348 total**;
+the MySQL/MariaDB provider test run covers MySqlConnector and MySql.Data (**729 passed / 0 failed / 3 skipped / 732 total**).
+The full MySQL and MariaDB server results are in `docs/specification-results/mysql-mariadb-final.tsv`; the MySQL skip reasons
+are in `docs/specification-results/mysql-skip-audit-2026-12-05.tsv`. These are result counts, not code-coverage percentages.
 
 - **Ours:** the core's unit tests on fakeDb, the MySQL plugin's conformance suites, and EF Core 10.0.11's specification
   suites on MySQL. The historical coverage row above is retained for code-coverage context; the current specification

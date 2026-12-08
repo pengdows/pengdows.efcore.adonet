@@ -4,10 +4,6 @@ namespace pengdows.efcore.adonet.Specification.Tests.MariaDb;
 
 public partial class NorthwindAggregateOperatorsQueryMariaDbTest
 {
-    public override Task Average_with_unmapped_property_access_throws_meaningful_exception(bool async)
-        // ShipVia is part of the canonical Microsoft Northwind Orders table used by this provider fixture.
-        => AssertAverage(async, ss => ss.Set<Order>(), selector: order => order.ShipVia);
-
     // FLOAT/DOUBLE aggregates are evaluated in the server's floating-point type. The result is the same value
     // within the precision promised by the CLR provider, but not necessarily bit-for-bit equal to the in-memory
     // reference query.
@@ -73,9 +69,4 @@ public partial class NorthwindAggregateOperatorsQueryMariaDbTest
     public override async Task Contains_with_local_tuple_array_closure(bool async)
         => await Assert.ThrowsAsync<InvalidOperationException>(() => base.Contains_with_local_tuple_array_closure(async));
 
-    public override async Task Contains_with_local_enumerable_inline(bool async)
-        => await Assert.ThrowsAsync<InvalidOperationException>(() => base.Contains_with_local_enumerable_inline(async));
-
-    public override async Task Contains_with_local_enumerable_inline_closure_mix(bool async)
-        => await Assert.ThrowsAsync<InvalidOperationException>(() => base.Contains_with_local_enumerable_inline_closure_mix(async));
 }

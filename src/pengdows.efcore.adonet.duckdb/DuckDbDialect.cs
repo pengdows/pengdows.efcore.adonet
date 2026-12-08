@@ -33,9 +33,14 @@ public sealed class DuckDbDialect : AdoNetDialect
     {
         new EntityFrameworkRelationalServicesBuilder(services)
             .TryAdd<IMigrationsSqlGenerator, DuckDbMigrationsSqlGenerator>()
+            .TryAdd<Microsoft.EntityFrameworkCore.Update.IUpdateSqlGenerator, DuckDbStructUpdateSqlGenerator>()
+            .TryAdd<Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure.IConventionSetPlugin, DuckDbStructConventionPlugin>()
+            .TryAdd<Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure.IConventionSetPlugin, DuckDbFileSourceConventionPlugin>()
+            .TryAdd<Microsoft.EntityFrameworkCore.Query.IQuerySqlGeneratorFactory, DuckDbStructQuerySqlGeneratorFactory>()
             .TryAdd<Microsoft.EntityFrameworkCore.Storage.IRelationalTypeMappingSourcePlugin, DuckDbListTypeMappingSourcePlugin>()
             .TryAdd<Microsoft.EntityFrameworkCore.Storage.IRelationalTypeMappingSourcePlugin, DuckDbStructTypeMappingSourcePlugin>()
-            .TryAdd<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, DuckDbMethodCallTranslatorPlugin>();
+            .TryAdd<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, DuckDbMethodCallTranslatorPlugin>()
+            .TryAdd<Microsoft.EntityFrameworkCore.Query.IAggregateMethodCallTranslatorPlugin, DuckDbAggregateTranslatorPlugin>();
 
         // Registered before EF's defaults, which TryAdd then leaves alone: the decorator wraps EF's own builder.
         services.AddScoped<IRawSqlCommandBuilder>(sp => new DuckDbRawSqlCommandBuilder(
@@ -46,6 +51,8 @@ public sealed class DuckDbDialect : AdoNetDialect
 
 internal sealed class DuckDbSql : AnsiSqlDialect
 {
+    public override string StartTransactionStatement => "START TRANSACTION;";
+
     // DuckDB declares a foreign key only in CREATE TABLE, after the tables it refers to, so two tables that refer to each other
     // can't be created with their keys.
     public override bool SupportsForeignKeyCycles => false;
@@ -110,6 +117,10 @@ internal static class DuckDbJson
 /// </summary>
 internal sealed class DuckDbFunctions : FunctionSyntax
 {
+    public override string? RegexIsMatch => "regexp_matches({0}, {1})";
+    public override string? NewGuid => "uuidv4()";
+    public override string? NewGuidV7 => "uuidv7()";
+
     // date_diff counts the unit's boundaries crossed; it has no tick, and nanoseconds only for TIMESTAMP_NS, which this
     // provider doesn't map.
     public override string? DateDiff(DateDiffUnit unit)
@@ -134,6 +145,9 @@ internal sealed class DuckDbFunctions : FunctionSyntax
 
     // The % operator, as the database's EF Core provider writes it.
     public override string? Modulo => null;
+
+    // DuckDB's / rounds integer operands; // truncates toward zero, matching C# integer division.
+    public override string? IntegerDivide => "{0} // {1}";
 
     public override string? OffsetDateTime => "({0} AT TIME ZONE 'UTC')";
 }

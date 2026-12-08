@@ -23,7 +23,7 @@ public class AdoNetStringTypeMapping : StringTypeMapping
         ITypeMappingDialect typeMappings,
         bool unicode = true,
         int? size = null)
-        : base(storeType, GetDbType(unicode, fixedLength: false), unicode, size)
+        : base(storeType, typeMappings.StringParameterDbType(unicode, fixedLength: false), unicode, size)
     {
         _sql = sql;
         _typeMappings = typeMappings;
@@ -35,7 +35,7 @@ public class AdoNetStringTypeMapping : StringTypeMapping
                 parameters.CoreParameters,
                 parameters.StoreType,
                 parameters.StoreTypePostfix,
-                GetDbType(parameters.Unicode, parameters.FixedLength),
+                typeMappings.StringParameterDbType(parameters.Unicode, parameters.FixedLength),
                 parameters.Unicode,
                 parameters.Size,
                 parameters.FixedLength,
@@ -45,15 +45,6 @@ public class AdoNetStringTypeMapping : StringTypeMapping
         _sql = sql;
         _typeMappings = typeMappings;
     }
-
-    private static DbType GetDbType(bool unicode, bool fixedLength)
-        => (unicode, fixedLength) switch
-        {
-            (true, true) => System.Data.DbType.StringFixedLength,
-            (true, false) => System.Data.DbType.String,
-            (false, true) => System.Data.DbType.AnsiStringFixedLength,
-            (false, false) => System.Data.DbType.AnsiString
-        };
 
     protected override RelationalTypeMapping Clone(RelationalTypeMappingParameters parameters)
         => new AdoNetStringTypeMapping(parameters, _sql, _typeMappings);
@@ -86,7 +77,10 @@ public class AdoNetStringTypeMapping : StringTypeMapping
 
         // This override owns parameter configuration, so preserve the DbType that the base mapping
         // would otherwise apply before handling value-sensitive fixed-length behavior.
-        parameter.DbType = GetDbType(IsUnicode, fixedLength);
+        if (_typeMappings.StringParameterDbType(IsUnicode, fixedLength) is { } dbType)
+        {
+            parameter.DbType = dbType;
+        }
 
         if (size != null && (length == null || length <= size))
         {

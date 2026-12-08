@@ -38,6 +38,21 @@ public static class MySqlOracleAliases
         Action<AdoNetDbContextOptionsBuilder>? mySqlOptionsAction = null)
         => optionsBuilder.UseAdoNetMySql(connection, contextOwnsConnection: false, mySqlOptionsAction);
 
+    /// <summary>Oracle's name for <c>UseAdoNetMySql</c> with a caller-owned data source.</summary>
+    public static DbContextOptionsBuilder UseMySQL(
+        this DbContextOptionsBuilder optionsBuilder,
+        DbDataSource dataSource,
+        Action<AdoNetDbContextOptionsBuilder>? mySqlOptionsAction = null)
+        => optionsBuilder.UseAdoNetMySql(dataSource, mySqlOptionsAction);
+
+    /// <summary>Oracle's name for <c>UseAdoNetMySql</c> with a caller-selected ADO.NET driver.</summary>
+    public static DbContextOptionsBuilder UseMySQL(
+        this DbContextOptionsBuilder optionsBuilder,
+        DbProviderFactory providerFactory,
+        string connectionString,
+        Action<AdoNetDbContextOptionsBuilder>? mySqlOptionsAction = null)
+        => optionsBuilder.UseAdoNetMySql(providerFactory, connectionString, mySqlOptionsAction);
+
     /// <summary>Oracle's name for <c>UseAdoNetMySql</c>, with the connection string set later.</summary>
     public static DbContextOptionsBuilder<TContext> UseMySQL<TContext>(
         this DbContextOptionsBuilder<TContext> optionsBuilder,
@@ -60,6 +75,23 @@ public static class MySqlOracleAliases
         Action<AdoNetDbContextOptionsBuilder>? mySqlOptionsAction = null)
         where TContext : DbContext
         => optionsBuilder.UseAdoNetMySql(connection, contextOwnsConnection: false, mySqlOptionsAction);
+
+    /// <summary>Oracle's name for <c>UseAdoNetMySql</c> with a caller-owned data source.</summary>
+    public static DbContextOptionsBuilder<TContext> UseMySQL<TContext>(
+        this DbContextOptionsBuilder<TContext> optionsBuilder,
+        DbDataSource dataSource,
+        Action<AdoNetDbContextOptionsBuilder>? mySqlOptionsAction = null)
+        where TContext : DbContext
+        => optionsBuilder.UseAdoNetMySql(dataSource, mySqlOptionsAction);
+
+    /// <summary>Oracle's name for <c>UseAdoNetMySql</c> with a caller-selected ADO.NET driver.</summary>
+    public static DbContextOptionsBuilder<TContext> UseMySQL<TContext>(
+        this DbContextOptionsBuilder<TContext> optionsBuilder,
+        DbProviderFactory providerFactory,
+        string connectionString,
+        Action<AdoNetDbContextOptionsBuilder>? mySqlOptionsAction = null)
+        where TContext : DbContext
+        => optionsBuilder.UseAdoNetMySql(providerFactory, connectionString, mySqlOptionsAction);
 
     /// <summary>Registers <typeparamref name="TContext" /> for MySQL, as Oracle's <c>AddMySQLServer</c> (EF's <c>AddDbContext</c>).</summary>
     public static IServiceCollection AddMySQLServer<TContext>(
@@ -172,14 +204,96 @@ public sealed class MySQLCollationAttribute(string collation) : Attribute
     public string Collation { get; } = collation;
 }
 
-internal sealed class MySqlAttributeConventionPlugin : IConventionSetPlugin
+internal sealed class MySqlAttributeConventionPlugin(int? maxKeyBytes) : IConventionSetPlugin
 {
+    private readonly int? _maxKeyBytes = maxKeyBytes;
+
     public ConventionSet ModifyConventions(ConventionSet conventionSet)
     {
         var convention = new MySqlAttributeConvention();
         conventionSet.EntityTypeAddedConventions.Add(convention);
         conventionSet.PropertyAddedConventions.Add(convention);
+        conventionSet.ModelFinalizingConventions.Add(new MySqlKeyLengthConvention(_maxKeyBytes));
         return conventionSet;
+    }
+}
+
+/// <summary>
+///     Bounds unsized strings in composite keys and indexes when their combined utf8mb4 width would exceed InnoDB's
+///     3072-byte limit. Single-column key strings keep the provider's 255-character default.
+/// </summary>
+internal sealed class MySqlKeyLengthConvention(int? maxKeyBytes) : IModelFinalizingConvention
+{
+    private const int DefaultStringLength = 255;
+    private readonly int? _maxKeyBytes = maxKeyBytes;
+
+    public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
+    {
+        foreach (var entityType in modelBuilder.Metadata.GetEntityTypes())
+        {
+            var groups = entityType.GetKeys().Select(key => key.Properties)
+                .Concat(entityType.GetIndexes().Select(index => index.Properties));
+
+            foreach (var properties in groups)
+            {
+                var strings = properties.Where(property => property.ClrType == typeof(string)).ToArray();
+                if (strings.Length == 0)
+                {
+                    continue;
+                }
+
+                if (_maxKeyBytes is null)
+                {
+                    continue;
+                }
+
+                var totalBytes = properties.Sum(EstimatedKeyBytes);
+                if (totalBytes <= _maxKeyBytes.Value)
+                {
+                    continue;
+                }
+
+                var unboundedStrings = strings.Where(property => property.GetMaxLength() is null).ToArray();
+                var fixedBytes = properties.Except(unboundedStrings).Sum(EstimatedKeyBytes)
+                    + (2 * unboundedStrings.Length);
+                var bytesPerCharacter = unboundedStrings.Sum(property => property.IsUnicode() == false ? 1 : 4);
+                if (unboundedStrings.Length == 0 || bytesPerCharacter == 0)
+                {
+                    continue;
+                }
+
+                var allocatedLength = Math.Max(1, (_maxKeyBytes.Value - fixedBytes) / bytesPerCharacter);
+                foreach (var property in unboundedStrings)
+                {
+                    var maximumLength = Math.Min(DefaultStringLength, allocatedLength);
+                    property.Builder.HasMaxLength(maximumLength, fromDataAnnotation: false);
+                }
+            }
+        }
+    }
+
+    private int EstimatedKeyBytes(IReadOnlyProperty property)
+    {
+        if (property.ClrType == typeof(string))
+        {
+            var length = property.GetMaxLength() ?? DefaultStringLength;
+            return 2 + (length * (property.IsUnicode() == false ? 1 : 4));
+        }
+
+        if (property.ClrType == typeof(Guid))
+        {
+            return 144;
+        }
+
+        if (property.ClrType == typeof(byte[]))
+        {
+            return property.GetMaxLength() ?? _maxKeyBytes ?? 3072;
+        }
+
+        return property.ClrType == typeof(short) || property.ClrType == typeof(ushort) ? 2
+            : property.ClrType == typeof(int) || property.ClrType == typeof(uint) || property.ClrType == typeof(float) ? 4
+            : property.ClrType == typeof(long) || property.ClrType == typeof(ulong) || property.ClrType == typeof(double) || property.ClrType == typeof(decimal) ? 8
+            : 1;
     }
 }
 

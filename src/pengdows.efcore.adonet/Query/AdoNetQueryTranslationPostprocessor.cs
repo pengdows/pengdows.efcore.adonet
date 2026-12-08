@@ -22,7 +22,10 @@ internal sealed class AdoNetQueryTranslationPostprocessor(
         }
 
         if (!dialect.Sql.SupportsOuterReferencesInDerivedTables
-            && OuterReferenceInDerivedTableFinder.Finds(processed, dialect.Sql.LimitInPredicateSubqueries))
+            && OuterReferenceInDerivedTableFinder.Finds(
+                processed,
+                dialect.Sql.LimitInPredicateSubqueries,
+                dialect.Sql.CorrelatedDerivedTablesOutsideSetOperations))
         {
             throw new OuterReferenceInDerivedTableNotSupportedException(
                 $"This query reads the outer row from inside a derived table (a subquery in FROM), which {dialect.Name} doesn't allow.");
@@ -42,8 +45,7 @@ internal sealed class AdoNetQueryTranslationPostprocessor(
             Dependencies,
             RelationalDependencies,
             RelationalQueryCompilationContext,
-            dialect.Sql.Json?.ArrayElementsBinaryValue,
-            dialect.Sql.Json?.DateTimeOffsetFromText).Process(expression);
+            dialect.Sql.Json).Process(expression);
 }
 
 /// <summary>
@@ -57,8 +59,7 @@ internal sealed class AdoNetTypeMappingPostprocessor(
     QueryTranslationPostprocessorDependencies dependencies,
     RelationalQueryTranslationPostprocessorDependencies relationalDependencies,
     RelationalQueryCompilationContext queryCompilationContext,
-    string? binaryValue,
-    string? dateTimeOffsetFromText)
+    JsonSyntax? json)
     : RelationalTypeMappingPostprocessor(dependencies, relationalDependencies, queryCompilationContext)
 {
     private readonly Microsoft.EntityFrameworkCore.Storage.IRelationalTypeMappingSource _typeMappingSource
@@ -68,9 +69,56 @@ internal sealed class AdoNetTypeMappingPostprocessor(
 
     // The element type mappings of the JSON array tables in the SELECT being visited, by alias.
     private Dictionary<string, Microsoft.EntityFrameworkCore.Storage.RelationalTypeMapping>? _arrayTables;
+    private readonly Dictionary<(string Alias, string Column), Microsoft.EntityFrameworkCore.Storage.RelationalTypeMapping> _valueMappings = [];
+
+    protected override bool TryGetInferredTypeMapping(
+        string tableAlias,
+        string columnName,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Microsoft.EntityFrameworkCore.Storage.RelationalTypeMapping? inferredTypeMapping)
+    {
+        try
+        {
+            return base.TryGetInferredTypeMapping(tableAlias, columnName, out inferredTypeMapping);
+        }
+        catch (InvalidOperationException exception) when (
+            exception.Message.Contains("Conflicting type mappings were inferred for column", StringComparison.Ordinal))
+        {
+            return _valueMappings.TryGetValue((tableAlias, columnName), out inferredTypeMapping);
+        }
+    }
 
     protected override Expression VisitExtension(Expression expression)
     {
+        if (expression is ValuesExpression values)
+        {
+            if (values.RowValues is { Count: > 0 } rows)
+            {
+                for (var index = 0; index < values.ColumnNames.Count; index++)
+                {
+                    var value = rows.Select(row => row.Values[index]).FirstOrDefault(candidate => candidate.Type != typeof(object));
+                    if (value is not null
+                        && _typeMappingSource.FindMapping(value.Type, _model) is { } mapping)
+                    {
+                        _valueMappings[(values.Alias, values.ColumnNames[index])] = mapping;
+                    }
+                }
+            }
+            else if (values.ValuesParameter is { } parameter)
+            {
+                var parameterType = parameter.Type;
+                var elementType = parameterType.IsArray
+                    ? parameterType.GetElementType()
+                    : parameterType.GetInterfaces().Append(parameterType)
+                        .FirstOrDefault(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IEnumerable<>))
+                        ?.GetGenericArguments()[0];
+                if (elementType is not null
+                    && _typeMappingSource.FindMapping(elementType, _model) is { } valueElementMapping)
+                {
+                    _valueMappings[(values.Alias, "Value")] = valueElementMapping;
+                }
+            }
+        }
+
         if (expression is RowValueSqlExpression rowValue)
         {
             return rowValue.Update(rowValue.Values.Select(value => (SqlExpression)Visit(value)).ToList());
@@ -92,15 +140,20 @@ internal sealed class AdoNetTypeMappingPostprocessor(
             var typedColumn = valueColumn.TypeMapping == null
                 ? valueColumn.ApplyTypeMapping(elementMapping)
                 : valueColumn;
-            if ((elementMapping.ClrType == typeof(byte[])) && (binaryValue != null))
-            {
-                return RelationalDependencies.SqlExpressionFactory.Call(binaryValue, [typedColumn], typeof(byte[]), elementMapping)!;
-            }
-
-            // A DateTimeOffset element is read as its JSON text where the dialect converts it.
-            return ((Nullable.GetUnderlyingType(elementMapping.ClrType) ?? elementMapping.ClrType) == typeof(DateTimeOffset))
-                && (dateTimeOffsetFromText != null)
-                ? RelationalDependencies.SqlExpressionFactory.Call(dateTimeOffsetFromText, [typedColumn], elementMapping.ClrType, elementMapping)!
+            var elementType = Nullable.GetUnderlyingType(elementMapping.ClrType) ?? elementMapping.ClrType;
+            var conversion = elementType == typeof(byte[]) ? json?.ArrayElementsBinaryValue
+                : elementType == typeof(DateTime) ? json?.ArrayElementsDateTimeFromText
+                : elementType == typeof(DateTimeOffset) ? json?.ArrayElementsDateTimeOffsetFromText
+                : elementType == typeof(TimeOnly) ? json?.ArrayElementsTimeOnlyFromText
+                : elementType == typeof(Guid) ? json?.ArrayElementsGuidFromText
+                : null;
+            return conversion != null
+                ? SqlTemplate.Call(
+                    RelationalDependencies.SqlExpressionFactory,
+                    conversion,
+                    [typedColumn],
+                    elementMapping.ClrType,
+                    elementMapping)!
                 : typedColumn;
         }
 
@@ -233,15 +286,19 @@ internal sealed class WindowFunctionFinder : ExpressionVisitor
 ///     which anything, at any depth, reads a column of a table outside it. A lateral join reads the rows before it by
 ///     definition, and is refused on its own where the database has none.
 /// </summary>
-internal sealed class OuterReferenceInDerivedTableFinder(bool limitInPredicateSubqueries) : ExpressionVisitor
+internal sealed class OuterReferenceInDerivedTableFinder(bool limitInPredicateSubqueries, bool correlatedOutsideSetOperations) : ExpressionVisitor
 {
     private bool _found;
 
+    // Inside a set operation (UNION and the like) SQLite evaluates a correlated derived table once, not per outer row, so any
+    // outer read there is refused, not only a lateral one.
+    private int _setOperationDepth;
+
     // Where the database can't page under IN, a paged IN subquery is written as a derived table (the SQL generator's
     // GenerateIn), so it is checked as one.
-    public static bool Finds(Expression expression, bool limitInPredicateSubqueries)
+    public static bool Finds(Expression expression, bool limitInPredicateSubqueries, bool correlatedOutsideSetOperations)
     {
-        var finder = new OuterReferenceInDerivedTableFinder(limitInPredicateSubqueries);
+        var finder = new OuterReferenceInDerivedTableFinder(limitInPredicateSubqueries, correlatedOutsideSetOperations);
         finder.Visit(expression);
         return finder._found;
     }
@@ -269,13 +326,36 @@ internal sealed class OuterReferenceInDerivedTableFinder(bool limitInPredicateSu
             return node;
         }
 
+        if (node is SetOperationBase)
+        {
+            _setOperationDepth++;
+            try
+            {
+                return base.Visit(node);
+            }
+            finally
+            {
+                _setOperationDepth--;
+            }
+        }
+
         if (node is SelectExpression select)
         {
             foreach (var table in select.Tables)
             {
-                if ((table is not (CrossApplyExpression or OuterApplyExpression))
-                    && (Unwrap(table) is SelectExpression or SetOperationBase or ValuesExpression)
-                    && ReadsOutside(Unwrap(table)))
+                if (table is CrossApplyExpression or OuterApplyExpression)
+                {
+                    continue;
+                }
+
+                var inner = Unwrap(table);
+                var refused = correlatedOutsideSetOperations
+                    // Where a correlated derived table is allowed, it may read an enclosing query's row, but not a table beside it,
+                    // and never one inside a set operation (any table there, a JSON array table included).
+                    ? (_setOperationDepth > 0 && inner is not TableExpression && ReadsOutside(inner))
+                        || ((inner is SelectExpression or SetOperationBase or ValuesExpression) && ReadsSiblings(inner, select.Tables))
+                    : (inner is SelectExpression or SetOperationBase or ValuesExpression) && ReadsOutside(inner);
+                if (refused)
                 {
                     _found = true;
                     return node;
@@ -288,6 +368,20 @@ internal sealed class OuterReferenceInDerivedTableFinder(bool limitInPredicateSu
 
     private static TableExpressionBase Unwrap(TableExpressionBase table)
         => table is JoinExpressionBase join ? join.Table : table;
+
+    // A derived table in FROM may read the rows of a table beside it in the same FROM (a lateral join, which SQLite refuses).
+    // A correlated derived table inside a subquery reads an enclosing query's rows, which SQLite accepts.
+    private static bool ReadsSiblings(TableExpressionBase derived, IReadOnlyList<TableExpressionBase> tables)
+    {
+        var aliases = new AliasCollector();
+        aliases.Visit(derived);
+        var siblings = tables
+            .Select(Unwrap)
+            .Where(table => !ReferenceEquals(table, derived) && table.Alias is not null)
+            .Select(table => table.Alias!)
+            .ToHashSet();
+        return aliases.Read.Except(aliases.Defined).Any(siblings.Contains);
+    }
 
     private static bool ReadsOutside(TableExpressionBase derived)
     {

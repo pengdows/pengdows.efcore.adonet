@@ -1,4 +1,5 @@
 using pengdows.efcore.adonet.Scaffolding;
+using Microsoft.EntityFrameworkCore.Scaffolding.Metadata;
 
 namespace pengdows.efcore.adonet.postgresql;
 
@@ -28,9 +29,33 @@ internal sealed class PostgreSqlSchemaReader : InformationSchemaReader
     public override string ColumnsSql
         => "SELECT c.TABLE_SCHEMA AS \"SCHEMA\", c.TABLE_NAME AS \"TABLE\", c.COLUMN_NAME AS \"NAME\", c.ORDINAL_POSITION AS \"POSITION\", "
             + "c.IS_NULLABLE AS \"NULLABLE\", c.COLUMN_DEFAULT AS \"DEFAULT\", c.DATA_TYPE, c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, "
-            + "c.NUMERIC_SCALE, c.DATETIME_PRECISION, c.COLLATION_NAME, "
+            + "c.NUMERIC_SCALE, c.DATETIME_PRECISION, c.COLLATION_NAME, c.GENERATION_EXPRESSION, "
             + "(SELECT col_description(a.attrelid, a.attnum) FROM pg_attribute a "
             + "WHERE a.attrelid = to_regclass(quote_ident(c.TABLE_SCHEMA) || '.' || quote_ident(c.TABLE_NAME)) AND a.attname = c.COLUMN_NAME) AS \"COMMENT\" "
             + "FROM INFORMATION_SCHEMA.COLUMNS c WHERE c.TABLE_SCHEMA = {schema} AND "
             + NotAnExtensionObject("c.TABLE_SCHEMA", "c.TABLE_NAME");
+
+    public override string? IndexesSql
+        => "SELECT n.nspname AS \"SCHEMA\", t.relname AS \"TABLE\", x.relname AS \"NAME\", i.indisunique AS \"IS_UNIQUE\", "
+            + "a.attname AS \"COLUMN\", k.ordinality AS \"POSITION\", "
+            + "((i.indoption[k.ordinality - 1] & 1) = 1) AS \"IS_DESCENDING\", "
+            + "pg_get_expr(i.indpred, i.indrelid) AS \"FILTER\" "
+            + "FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid "
+            + "JOIN pg_namespace n ON n.oid = t.relnamespace JOIN pg_class x ON x.oid = i.indexrelid "
+            + "JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ordinality) ON k.ordinality <= i.indnkeyatts "
+            + "JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum "
+            + "WHERE n.nspname = {schema} AND NOT i.indisprimary AND a.attnum > 0 "
+            + "ORDER BY n.nspname, t.relname, x.relname, k.ordinality";
+
+    protected override DatabaseColumn Column(IReadOnlyDictionary<string, object?> row)
+    {
+        var column = base.Column(row);
+        if (Text(row, "GENERATION_EXPRESSION") is { Length: > 0 } expression)
+        {
+            column.ComputedColumnSql = expression;
+            column.IsStored = true;
+        }
+
+        return column;
+    }
 }

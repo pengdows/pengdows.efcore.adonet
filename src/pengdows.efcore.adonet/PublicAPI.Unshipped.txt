@@ -1,4 +1,9 @@
 #nullable enable
+pengdows.efcore.adonet.SchemaMappingBehavior
+pengdows.efcore.adonet.SchemaMappingBehavior.Ignore = 1 -> pengdows.efcore.adonet.SchemaMappingBehavior
+pengdows.efcore.adonet.SchemaMappingBehavior.Native = 0 -> pengdows.efcore.adonet.SchemaMappingBehavior
+pengdows.efcore.adonet.SchemaMappingBehavior.Throw = 2 -> pengdows.efcore.adonet.SchemaMappingBehavior
+pengdows.efcore.adonet.SchemaMappingBehavior.Translate = 3 -> pengdows.efcore.adonet.SchemaMappingBehavior
 abstract pengdows.efcore.adonet.AdoNetDialect.Name.get -> string!
 abstract pengdows.efcore.adonet.BooleanSyntax.Process(System.Linq.Expressions.Expression! query, Microsoft.EntityFrameworkCore.Query.ISqlExpressionFactory! sqlExpressionFactory) -> System.Linq.Expressions.Expression!
 abstract pengdows.efcore.adonet.PagingSyntax.GenerateLimitOffset(pengdows.efcore.adonet.IQuerySqlWriter! sql, Microsoft.EntityFrameworkCore.Query.SqlExpressions.SelectExpression! select) -> void
@@ -88,6 +93,11 @@ pengdows.efcore.adonet.AdoNetRetryingExecutionStrategy.AdoNetRetryingExecutionSt
 pengdows.efcore.adonet.AdoNetServiceCollectionExtensions
 pengdows.efcore.adonet.AnsiSqlDialect
 pengdows.efcore.adonet.AnsiSqlDialect.AnsiSqlDialect() -> void
+virtual pengdows.efcore.adonet.AnsiSqlDialect.SchemaMappingBehavior.get -> pengdows.efcore.adonet.SchemaMappingBehavior
+virtual pengdows.efcore.adonet.AnsiSqlDialect.TranslateSchemaName(string! schema, string! name) -> string!
+virtual pengdows.efcore.adonet.AnsiSqlDialect.StringComparisonTranslationsEnabled.get -> bool
+virtual pengdows.efcore.adonet.AnsiSqlDialect.StringComparisonTranslationsDisabledMessage.get -> string?
+virtual pengdows.efcore.adonet.AnsiSqlDialect.StartTransactionStatement.get -> string!
 pengdows.efcore.adonet.AnsiTypeMappings
 pengdows.efcore.adonet.AnsiTypeMappings.AnsiTypeMappings() -> void
 pengdows.efcore.adonet.BooleanSyntax
@@ -123,6 +133,7 @@ pengdows.efcore.adonet.DatabaseCapabilities
 pengdows.efcore.adonet.DatabaseLifecycle
 pengdows.efcore.adonet.DatabaseLifecycle.AdminDatabase.get -> string?
 pengdows.efcore.adonet.DatabaseLifecycle.ClearPool.get -> System.Action<System.Data.Common.DbConnection!>?
+pengdows.efcore.adonet.DatabaseLifecycle.ResetInMemoryDatabase.get -> System.Action<System.Data.Common.DbConnection!>?
 pengdows.efcore.adonet.DatabaseLifecycle.CompanionSuffixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 pengdows.efcore.adonet.DatabaseLifecycle.CreateSql.get -> string!
 pengdows.efcore.adonet.DatabaseLifecycle.DropSql.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -217,9 +228,13 @@ static pengdows.efcore.adonet.Storage.AdoNetTimeOnlyTypeMapping.Default.get -> p
 static pengdows.efcore.adonet.Storage.AdoNetTimeSpanTypeMapping.Default.get -> pengdows.efcore.adonet.Storage.AdoNetTimeSpanTypeMapping!
 virtual pengdows.efcore.adonet.FunctionSyntax.EscapeLikePattern(string! value) -> string?
 pengdows.efcore.adonet.FunctionSyntax.FunctionSyntax() -> void
+virtual pengdows.efcore.adonet.FunctionSyntax.SupportsConvertToDecimal.get -> bool
 pengdows.efcore.adonet.IAdoNetDialect
 pengdows.efcore.adonet.IAdoNetDialect.Capabilities.get -> pengdows.efcore.adonet.IDatabaseCapabilities!
 pengdows.efcore.adonet.IAdoNetDialect.ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+pengdows.efcore.adonet.IAdoNetDialect.InitializeConnection(System.Data.Common.DbConnection! connection) -> void
+pengdows.efcore.adonet.IAdoNetDialect.InitializeConnection(System.Data.Common.DbConnection! connection, int? commandTimeout) -> void
+pengdows.efcore.adonet.IAdoNetDialect.ConfigureConnection(System.Data.Common.DbConnection! connection, int? commandTimeout) -> void
 pengdows.efcore.adonet.IAdoNetDialect.Name.get -> string!
 pengdows.efcore.adonet.IAdoNetDialect.Sql.get -> pengdows.efcore.adonet.ISqlDialect!
 pengdows.efcore.adonet.IAdoNetDialect.TypeMappings.get -> pengdows.efcore.adonet.ITypeMappingDialect!
@@ -243,6 +258,7 @@ pengdows.efcore.adonet.IQuerySqlWriter.AppendLine() -> pengdows.efcore.adonet.IQ
 pengdows.efcore.adonet.IQuerySqlWriter.QualifyWithTableName(Microsoft.EntityFrameworkCore.Query.SqlExpressions.TableExpression! table) -> System.IDisposable!
 pengdows.efcore.adonet.IQuerySqlWriter.Visit(System.Linq.Expressions.Expression! expression) -> pengdows.efcore.adonet.IQuerySqlWriter!
 pengdows.efcore.adonet.ISqlDialect
+pengdows.efcore.adonet.ISqlDialect.StartTransactionStatement.get -> string!
 pengdows.efcore.adonet.ISqlDialect.Booleans.get -> pengdows.efcore.adonet.BooleanSyntax!
 pengdows.efcore.adonet.ISqlDialect.CurrentSchema.get -> string?
 pengdows.efcore.adonet.ISqlDialect.Databases.get -> pengdows.efcore.adonet.DatabaseLifecycle?
@@ -267,17 +283,24 @@ pengdows.efcore.adonet.ISqlDialect.ParameterMarker.get -> string!
 pengdows.efcore.adonet.ISqlDialect.ParameterNameIncludesMarker.get -> bool
 pengdows.efcore.adonet.ISqlDialect.PreferExistsToIn.get -> bool
 pengdows.efcore.adonet.ISqlDialect.RequiresQuoting(string! identifier) -> bool
+pengdows.efcore.adonet.ISqlDialect.RejectsOrderingForConvertedValues.get -> bool
 pengdows.efcore.adonet.ISqlDialect.RowValues.get -> bool
 pengdows.efcore.adonet.ISqlDialect.Savepoints.get -> pengdows.efcore.adonet.SavepointSyntax?
 pengdows.efcore.adonet.ISqlDialect.StringLiteral(string! value) -> string!
 pengdows.efcore.adonet.ISqlDialect.SupportsSchemas.get -> bool
+pengdows.efcore.adonet.ISqlDialect.StringComparisonTranslationsEnabled.get -> bool
+pengdows.efcore.adonet.ISqlDialect.StringComparisonTranslationsDisabledMessage.get -> string?
+pengdows.efcore.adonet.ISqlDialect.SchemaMappingBehavior.get -> pengdows.efcore.adonet.SchemaMappingBehavior
+pengdows.efcore.adonet.ISqlDialect.TranslateSchemaName(string! schema, string! name) -> string!
 pengdows.efcore.adonet.ISqlDialect.SupportsStoredProcedures.get -> bool
 pengdows.efcore.adonet.ISqlDialect.SupportsForeignKeyCycles.get -> bool
 pengdows.efcore.adonet.ISqlDialect.GeneratesCompositeKeyValues.get -> bool
 pengdows.efcore.adonet.ISqlDialect.SupportsOuterReferencesInDerivedTables.get -> bool
+pengdows.efcore.adonet.ISqlDialect.CorrelatedDerivedTablesOutsideSetOperations.get -> bool
 pengdows.efcore.adonet.ISqlDialect.SupportsWindowFunctions.get -> bool
 pengdows.efcore.adonet.ISqlDialect.TrueLiteral.get -> string!
 pengdows.efcore.adonet.ITypeMappingDialect
+pengdows.efcore.adonet.ITypeMappingDialect.GetJsonValueReaderWriter(System.Type! clrType) -> Microsoft.EntityFrameworkCore.Storage.Json.JsonValueReaderWriter?
 pengdows.efcore.adonet.ITypeMappingDialect.CastTarget(string! storeType) -> string!
 pengdows.efcore.adonet.ITypeMappingDialect.DateTimeDbType.get -> System.Data.DbType
 pengdows.efcore.adonet.ITypeMappingDialect.WritesDateTimeOffsetAsUtc.get -> bool
@@ -286,6 +309,7 @@ pengdows.efcore.adonet.ITypeMappingDialect.GetClrTypes(string! storeTypeBase) ->
 pengdows.efcore.adonet.ITypeMappingDialect.GetStoreType(System.Type! clrType) -> string?
 pengdows.efcore.adonet.ITypeMappingDialect.GetStoreType(System.Type! clrType, pengdows.efcore.adonet.StoreTypeFacets! facets) -> string?
 pengdows.efcore.adonet.ITypeMappingDialect.StringParameterSize(bool unicode) -> int?
+pengdows.efcore.adonet.ITypeMappingDialect.StringParameterDbType(bool unicode, bool fixedLength) -> System.Data.DbType?
 pengdows.efcore.adonet.JsonSyntax
 pengdows.efcore.adonet.JsonSyntax.BooleanValue.get -> string?
 pengdows.efcore.adonet.JsonSyntax.BinaryValue.get -> string?
@@ -372,7 +396,7 @@ static pengdows.efcore.adonet.BooleanSyntax.BitValues.get -> pengdows.efcore.ado
 static pengdows.efcore.adonet.BooleanSyntax.BitValuesWithBitwiseOperators.get -> pengdows.efcore.adonet.BooleanSyntax!
 static pengdows.efcore.adonet.BooleanSyntax.Native.get -> pengdows.efcore.adonet.BooleanSyntax!
 static pengdows.efcore.adonet.DatabaseLifecycle.Directory(string! pathKeyword, bool singleWriter = false) -> pengdows.efcore.adonet.DatabaseLifecycle!
-static pengdows.efcore.adonet.DatabaseLifecycle.File(string! pathKeyword, System.Collections.Generic.IReadOnlyList<string!>? companionSuffixes = null, string? initializeSql = null, System.Func<System.Data.Common.DbConnectionStringBuilder!, bool>? isInMemory = null, System.Action<System.Data.Common.DbConnection!>? clearPool = null, System.Func<System.Data.Common.DbConnectionStringBuilder!, bool>? isLockable = null, bool singleWriter = false) -> pengdows.efcore.adonet.DatabaseLifecycle!
+static pengdows.efcore.adonet.DatabaseLifecycle.File(string! pathKeyword, System.Collections.Generic.IReadOnlyList<string!>? companionSuffixes = null, string? initializeSql = null, System.Func<System.Data.Common.DbConnectionStringBuilder!, bool>? isInMemory = null, System.Action<System.Data.Common.DbConnection!>? clearPool = null, System.Func<System.Data.Common.DbConnectionStringBuilder!, bool>? isLockable = null, bool singleWriter = false, System.Action<System.Data.Common.DbConnection!>? resetInMemoryDatabase = null) -> pengdows.efcore.adonet.DatabaseLifecycle!
 static pengdows.efcore.adonet.DatabaseLifecycle.Server(string! databaseKeyword, string? adminDatabase, string! createSql = "CREATE DATABASE {0}", System.Collections.Generic.IReadOnlyList<string!>? dropSql = null, System.Action<System.Data.Common.DbConnection!>? clearPool = null) -> pengdows.efcore.adonet.DatabaseLifecycle!
 static pengdows.efcore.adonet.DmlSyntax.AppendSetters(pengdows.efcore.adonet.IQuerySqlWriter! sql, Microsoft.EntityFrameworkCore.Query.SqlExpressions.UpdateExpression! update, bool qualified) -> void
 static pengdows.efcore.adonet.DmlSyntax.AppendTables(pengdows.efcore.adonet.IQuerySqlWriter! sql, Microsoft.EntityFrameworkCore.Query.SqlExpressions.SelectExpression! select) -> void
@@ -404,6 +428,9 @@ static readonly pengdows.efcore.adonet.DatabaseCapabilities.Default -> pengdows.
 static readonly pengdows.efcore.adonet.FunctionSyntax.Iso -> pengdows.efcore.adonet.FunctionSyntax!
 virtual pengdows.efcore.adonet.AdoNetDialect.Capabilities.get -> pengdows.efcore.adonet.IDatabaseCapabilities!
 virtual pengdows.efcore.adonet.AdoNetDialect.ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+virtual pengdows.efcore.adonet.AdoNetDialect.InitializeConnection(System.Data.Common.DbConnection! connection) -> void
+virtual pengdows.efcore.adonet.AdoNetDialect.InitializeConnection(System.Data.Common.DbConnection! connection, int? commandTimeout) -> void
+virtual pengdows.efcore.adonet.AdoNetDialect.ConfigureConnection(System.Data.Common.DbConnection! connection, int? commandTimeout) -> void
 virtual pengdows.efcore.adonet.AdoNetDialect.Sql.get -> pengdows.efcore.adonet.ISqlDialect!
 virtual pengdows.efcore.adonet.AdoNetDialect.TypeMappings.get -> pengdows.efcore.adonet.ITypeMappingDialect!
 virtual pengdows.efcore.adonet.AnsiSqlDialect.Booleans.get -> pengdows.efcore.adonet.BooleanSyntax!
@@ -434,10 +461,12 @@ virtual pengdows.efcore.adonet.AnsiSqlDialect.RowValues.get -> bool
 virtual pengdows.efcore.adonet.AnsiSqlDialect.Savepoints.get -> pengdows.efcore.adonet.SavepointSyntax?
 virtual pengdows.efcore.adonet.AnsiSqlDialect.StringLiteral(string! value) -> string!
 virtual pengdows.efcore.adonet.AnsiSqlDialect.SupportsSchemas.get -> bool
+virtual pengdows.efcore.adonet.AnsiSqlDialect.RejectsOrderingForConvertedValues.get -> bool
 virtual pengdows.efcore.adonet.AnsiSqlDialect.SupportsStoredProcedures.get -> bool
 virtual pengdows.efcore.adonet.AnsiSqlDialect.SupportsForeignKeyCycles.get -> bool
 virtual pengdows.efcore.adonet.AnsiSqlDialect.GeneratesCompositeKeyValues.get -> bool
 virtual pengdows.efcore.adonet.AnsiSqlDialect.SupportsOuterReferencesInDerivedTables.get -> bool
+virtual pengdows.efcore.adonet.AnsiSqlDialect.CorrelatedDerivedTablesOutsideSetOperations.get -> bool
 virtual pengdows.efcore.adonet.AnsiSqlDialect.SupportsWindowFunctions.get -> bool
 virtual pengdows.efcore.adonet.AnsiSqlDialect.TrueLiteral.get -> string!
 virtual pengdows.efcore.adonet.AnsiTypeMappings.CastTarget(string! storeType) -> string!
@@ -448,6 +477,7 @@ virtual pengdows.efcore.adonet.AnsiTypeMappings.GetClrTypes(string! storeTypeBas
 virtual pengdows.efcore.adonet.AnsiTypeMappings.GetStoreType(System.Type! clrType) -> string?
 virtual pengdows.efcore.adonet.AnsiTypeMappings.GetStoreType(System.Type! clrType, pengdows.efcore.adonet.StoreTypeFacets! facets) -> string?
 virtual pengdows.efcore.adonet.AnsiTypeMappings.StringParameterSize(bool unicode) -> int?
+virtual pengdows.efcore.adonet.AnsiTypeMappings.StringParameterDbType(bool unicode, bool fixedLength) -> System.Data.DbType?
 virtual pengdows.efcore.adonet.Bulk.AdoNetInsertBulkLoader.Load(pengdows.efcore.adonet.Bulk.BulkLoad! load) -> void
 virtual pengdows.efcore.adonet.Bulk.AdoNetInsertBulkLoader.LoadAsync(pengdows.efcore.adonet.Bulk.BulkLoad! load, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 virtual pengdows.efcore.adonet.Bulk.AdoNetInsertBulkLoader.MaxRowsPerCommand.get -> int
@@ -481,6 +511,7 @@ virtual pengdows.efcore.adonet.FunctionSyntax.Length.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.LikeEscapeCharacter.get -> char?
 virtual pengdows.efcore.adonet.FunctionSyntax.LikeSpecialCharacters.get -> string!
 virtual pengdows.efcore.adonet.FunctionSyntax.Lower.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.BinaryString.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Minute.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Modulo.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Month.get -> string?
@@ -501,6 +532,7 @@ virtual pengdows.efcore.adonet.FunctionSyntax.Upper.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Year.get -> string?
 virtual pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder.EnableRetryOnFailure(int maxRetryCount = 6, System.TimeSpan? maxRetryDelay = null, System.Func<System.Exception!, bool>? alsoRetryOn = null) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
 virtual pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder.UseDialect(pengdows.efcore.adonet.IAdoNetDialect! dialect) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
+virtual pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder.UseDialect(System.Func<pengdows.efcore.adonet.IAdoNetDialect!, pengdows.efcore.adonet.IAdoNetDialect!>! configure) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
 virtual pengdows.efcore.adonet.Infrastructure.AdoNetOptionsExtension.Dialect.get -> pengdows.efcore.adonet.IAdoNetDialect!
 virtual pengdows.efcore.adonet.Infrastructure.AdoNetOptionsExtension.WithDataSource(System.Data.Common.DbDataSource! dataSource) -> pengdows.efcore.adonet.Infrastructure.AdoNetOptionsExtension!
 virtual pengdows.efcore.adonet.Infrastructure.AdoNetOptionsExtension.WithDialect(pengdows.efcore.adonet.IAdoNetDialect! dialect) -> pengdows.efcore.adonet.Infrastructure.AdoNetOptionsExtension!
@@ -527,6 +559,9 @@ virtual pengdows.efcore.adonet.FunctionSyntax.Cosh.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.DateAtTime.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.DateFromDateTime.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.DateOf.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DateTimeAddTimeSpan.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DateTimeSubtractTimeSpan.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.NextSequenceValue.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.DayNumber.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.DayOfWeek.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.DayOfYear.get -> string?
@@ -543,6 +578,7 @@ virtual pengdows.efcore.adonet.FunctionSyntax.Microsecond.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Millisecond.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Nanosecond.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.NewGuid.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.NewGuidV7.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Now.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.PositionFrom.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.Radians.get -> string?
@@ -601,6 +637,14 @@ pengdows.efcore.adonet.JsonSyntax.ArrayElementsTextType.get -> string?
 pengdows.efcore.adonet.JsonSyntax.ArrayElementsTextType.init -> void
 pengdows.efcore.adonet.JsonSyntax.ArrayElementsBinaryValue.get -> string?
 pengdows.efcore.adonet.JsonSyntax.ArrayElementsBinaryValue.init -> void
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsDateTimeFromText.get -> string?
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsDateTimeFromText.init -> void
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsDateTimeOffsetFromText.get -> string?
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsDateTimeOffsetFromText.init -> void
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsTimeOnlyFromText.get -> string?
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsTimeOnlyFromText.init -> void
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsGuidFromText.get -> string?
+pengdows.efcore.adonet.JsonSyntax.ArrayElementsGuidFromText.init -> void
 pengdows.efcore.adonet.ISqlDialect.SessionSetup.get -> string?
 virtual pengdows.efcore.adonet.AnsiSqlDialect.SessionSetup.get -> string?
 pengdows.efcore.adonet.Scaffolding.InformationSchemaReader
@@ -758,7 +802,19 @@ virtual pengdows.efcore.adonet.FunctionSyntax.DateDiff(pengdows.efcore.adonet.Da
 pengdows.efcore.adonet.JsonSyntax.Equality.get -> string?
 pengdows.efcore.adonet.JsonSyntax.Equality.init -> void
 virtual pengdows.efcore.adonet.FunctionSyntax.FractionalModulo.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalAdd.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalAverage.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalCompare.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalCollation.get -> string?
 virtual pengdows.efcore.adonet.FunctionSyntax.DecimalDivide.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalMaximum.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalMinimum.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalModulo.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalMultiply.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalNegate.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalSum.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.DecimalSubtract.get -> string?
+virtual pengdows.efcore.adonet.FunctionSyntax.IntegerDivide.get -> string?
 pengdows.efcore.adonet.ISqlDialect.KeysWithoutReturning.get -> pengdows.efcore.adonet.SelectAfterKeyRetrieval?
 virtual pengdows.efcore.adonet.AnsiSqlDialect.KeysWithoutReturning.get -> pengdows.efcore.adonet.SelectAfterKeyRetrieval?
 pengdows.efcore.adonet.ISqlDialect.ReturningClauseAnnotation.get -> string!
@@ -801,6 +857,7 @@ pengdows.efcore.adonet.JsonSyntax.DateTimeOffsetFromText.get -> string?
 pengdows.efcore.adonet.JsonSyntax.DateTimeOffsetFromText.init -> void
 pengdows.efcore.adonet.Design.AdoNetDesignTimeServices.AdoNetDesignTimeServices(pengdows.efcore.adonet.IAdoNetDialect! dialect, System.Data.Common.DbProviderFactory? driverFactory) -> void
 pengdows.efcore.adonet.Scaffolding.AdoNetDatabaseModelFactory.AdoNetDatabaseModelFactory(pengdows.efcore.adonet.IAdoNetDialect! dialect, System.Data.Common.DbProviderFactory? driverFactory) -> void
+pengdows.efcore.adonet.Scaffolding.AdoNetDatabaseModelFactory.AdoNetDatabaseModelFactory(pengdows.efcore.adonet.IAdoNetDialect! dialect, System.Data.Common.DbProviderFactory? driverFactory, Microsoft.Extensions.Logging.ILoggerFactory? loggerFactory) -> void
 virtual pengdows.efcore.adonet.Scaffolding.AdoNetDatabaseModelFactory.DialectFor(System.Data.Common.DbConnection! connection) -> pengdows.efcore.adonet.IAdoNetDialect!
 virtual pengdows.efcore.adonet.Design.AdoNetDesignTimeServices.CreateDatabaseModelFactory() -> Microsoft.EntityFrameworkCore.Scaffolding.IDatabaseModelFactory?
 pengdows.efcore.adonet.Design.AdoNetProviderCodeGenerator
@@ -881,6 +938,7 @@ override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.Visit(System.Linq.
 override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.VisitValues(Microsoft.EntityFrameworkCore.Query.SqlExpressions.ValuesExpression! valuesExpression) -> System.Linq.Expressions.Expression!
 override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.VisitDelete(Microsoft.EntityFrameworkCore.Query.SqlExpressions.DeleteExpression! deleteExpression) -> System.Linq.Expressions.Expression!
 override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.VisitUpdate(Microsoft.EntityFrameworkCore.Query.SqlExpressions.UpdateExpression! updateExpression) -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.VisitCollate(Microsoft.EntityFrameworkCore.Query.SqlExpressions.CollateExpression! collateExpression) -> System.Linq.Expressions.Expression!
 override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.GenerateValues(Microsoft.EntityFrameworkCore.Query.SqlExpressions.ValuesExpression! valuesExpression) -> void
 override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.GenerateSetOperationOperand(Microsoft.EntityFrameworkCore.Query.SqlExpressions.SetOperationBase! setOperation, Microsoft.EntityFrameworkCore.Query.SqlExpressions.SelectExpression! operand) -> void
 override pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator.VisitColumn(Microsoft.EntityFrameworkCore.Query.SqlExpressions.ColumnExpression! columnExpression) -> System.Linq.Expressions.Expression!
@@ -941,3 +999,4 @@ virtual pengdows.efcore.adonet.AnsiSqlDialect.SessionLock.get -> pengdows.efcore
 virtual pengdows.efcore.adonet.Storage.DelegatingDataReader.CloseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 pengdows.efcore.adonet.ITypeMappingDialect.CastFromFloat(string! storeType) -> string?
 virtual pengdows.efcore.adonet.AnsiTypeMappings.CastFromFloat(string! storeType) -> string?
+virtual pengdows.efcore.adonet.AnsiTypeMappings.GetJsonValueReaderWriter(System.Type! clrType) -> Microsoft.EntityFrameworkCore.Storage.Json.JsonValueReaderWriter?

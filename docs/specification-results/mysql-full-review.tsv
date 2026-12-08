@@ -1,17 +1,24 @@
 # MySQL EF Core specification run
-# Date: 2026-10-27
+# Date: 2026-12-05
 # EF Core: 10.0.11
 # Server: MySQL 8.4 (Testcontainers)
 # Driver: MySqlConnector 2.6.2 via pengdows.efcore.adonet.mysql (set PENGDOWS_MYSQL_DRIVER=MySql.Data for the MySql.Data lane)
-# Command: dotnet test test/pengdows.efcore.adonet.Specification.Tests/pengdows.efcore.adonet.Specification.Tests.csproj --no-restore --filter FullyQualifiedName~Specification.Tests.MySql --logger trx;LogFileName=mysql-full-review.trx --verbosity quiet
+# Command: PENGDOWS_MYSQL_DRIVER=MySqlConnector dotnet test test/pengdows.efcore.adonet.Specification.Tests/pengdows.efcore.adonet.Specification.Tests.csproj --no-build --no-restore -m:1 --filter 'FullyQualifiedName~Specification.Tests.MySql' --logger 'trx;LogFileName=mysql-parity-keylimit.trx' --results-directory /tmp/pengdows-mysql-parity-keylimit --verbosity quiet
 passed	failed	skipped	total	duration
-29903	0	437	30340	9m18s
+29923	0	425	30348	9m28s
 
-# Targeted JSON slice (same date and environment; retained for the duplicate-discovery audit)
+# Every skipped MySQL test is classified with its exact EF test name and reason in:
+# docs/specification-results/mysql-skip-audit-2026-12-05.tsv
+# The report contains 425 skips, classified by exact test name and reason.
+
+# Historical targeted JSON slice (2026-10-27; retained for the duplicate-discovery audit)
 json_passed	json_failed	json_skipped	json_total
 464	0	28	492
 
 # The MySql.Data driver is also selectable for the same generated matrix with PENGDOWS_MYSQL_DRIVER=MySql.Data.
-# MySql.Data targeted JSON slice: 462 passed / 2 failed / 28 skipped / 492 total.
-# The two failures are Json_all_types_projection_individual_properties (MySql.Data returns MySqlUInt64 where EF requests
-# byte). A full MySql.Data run exposed additional driver-specific failures and was not recorded as parity evidence.
+# MySql.Data JSON query slice rerun 2026-12-05: 464 passed / 0 failed / 28 skipped / 492 total. This replaces its
+# historical 462 passed / 2 failed / 28 skipped result; both former Json_all_types_projection_individual_properties
+# failures now pass. The MySql.Data provider conformance filter also passed 145 / 0 / 1 skipped / 146 total, the skip being
+# the expected cross-schema history-table case. Fresh full MySql.Data specification lane (2026-12-05): 29,630 passed,
+# 293 failed, 426 skipped / 30,349 selected. Failures cluster in timestamp precision/range, driver exception behavior,
+# diagnostic text, schema-dependent generic fixtures, and remaining value/SQL differences. The full lane is not green.

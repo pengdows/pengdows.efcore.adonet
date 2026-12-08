@@ -11,8 +11,10 @@ namespace pengdows.efcore.adonet.Storage;
 /// </summary>
 /// <remarks>
 ///     Lifetime: an entry is added the first time a (factory, connection string) pair is used and stays until
-///     <see cref="Evict" /> removes it or the provider is disposed. Nothing evicts it on age or size, because a data source may be
-///     in use by an open connection; the cache therefore grows with the number of distinct connection strings a provider sees.
+///     <see cref="Evict" /> removes it from future lookups or the provider is disposed. Evicted sources stay alive until
+///     provider disposal because another context may still hold one of their connections. Nothing evicts entries on age or
+///     size, because a data source may be in use by an open connection; the cache therefore grows with the number of distinct
+///     connection strings a provider sees.
 ///     A stable set of databases keeps it small; dynamically built connection strings (per tenant, say) grow it, and an
 ///     application that does this should dispose its service provider, or evict, when a database is retired.
 /// </remarks>
@@ -20,6 +22,9 @@ internal sealed class AdoNetDataSources : IDisposable
 {
     // Lazy keeps a lost race from creating, and leaking, a second data source.
     private readonly ConcurrentDictionary<(DbProviderFactory Factory, string ConnectionString), Lazy<DbDataSource>> _dataSources = new();
+    // A connection created by an evicted source may still be held by another context. Keep that source alive until the
+    // service provider is disposed so the connection can reopen after a database is recreated.
+    private readonly System.Collections.Concurrent.ConcurrentBag<DbDataSource> _retiredDataSources = [];
 
     // A dialect's required connection string options added to a raw connection string, computed once per (factory, raw
     // string) pair: a builder-based parse that a new DbContext would otherwise repeat on every CreateDbConnection call
@@ -59,8 +64,8 @@ internal sealed class AdoNetDataSources : IDisposable
     }
 
     /// <summary>
-    ///     Disposes the data source for this pair, if one was made, closing its pool: a database about to be dropped must not
-    ///     be left with pooled connections that would be handed out after it is gone.
+    ///     Removes the data source for this pair from future lookups, if one was made. The source itself stays alive until
+    ///     provider disposal so connections another context already holds can reopen after a database is recreated.
     /// </summary>
     /// <returns>Whether there was one: connections it made are then unusable.</returns>
     public bool Evict(DbProviderFactory factory, string connectionString)
@@ -70,7 +75,7 @@ internal sealed class AdoNetDataSources : IDisposable
             return false;
         }
 
-        dataSource.Value.Dispose();
+        _retiredDataSources.Add(dataSource.Value);
         return true;
     }
 
@@ -80,6 +85,11 @@ internal sealed class AdoNetDataSources : IDisposable
         foreach (var dataSource in _dataSources.Values.Where(d => d.IsValueCreated))
         {
             dataSource.Value.Dispose();
+        }
+
+        foreach (var dataSource in _retiredDataSources)
+        {
+            dataSource.Dispose();
         }
 
         _dataSources.Clear();

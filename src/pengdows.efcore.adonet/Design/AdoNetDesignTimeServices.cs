@@ -59,7 +59,19 @@ public class AdoNetDesignTimeServices : IDesignTimeServices
     {
         if (CreateDatabaseModelFactory() is { } modelFactory)
         {
-            serviceCollection.AddSingleton(modelFactory);
+            if (modelFactory.GetType() == typeof(AdoNetDatabaseModelFactory) && _driverFactory is { } driverFactory)
+            {
+                serviceCollection.AddScoped<IDatabaseModelFactory>(services =>
+                    new AdoNetDatabaseModelFactory(
+                        Dialect,
+                        driverFactory,
+                        services.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()
+                            ?? Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance));
+            }
+            else
+            {
+                serviceCollection.AddSingleton(modelFactory);
+            }
         }
 
         if (UseProvider is { } useProvider)

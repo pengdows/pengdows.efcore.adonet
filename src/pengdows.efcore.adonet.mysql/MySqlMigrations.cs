@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.Extensions.Logging;
 using pengdows.efcore.adonet.Migrations;
 
 namespace pengdows.efcore.adonet.mysql;
@@ -427,8 +429,10 @@ internal partial class MySqlMigrationsSqlGenerator(MigrationsSqlGeneratorDepende
 
         if (((defaultValueSql != null) || (defaultValue != null)) && !Features.ExpressionDefaults)
         {
-            throw new NotSupportedException(
-                $"A {baseType} column takes a default only as an expression, which {Server} doesn't have (MySQL 8.0.13, MariaDB 10.2.7).");
+            var ignoredDefault = defaultValueSql?.Trim()
+                ?? Dependencies.TypeMappingSource.GetMappingForValue(defaultValue!).GenerateSqlLiteral(defaultValue!);
+            LogDefaultValueNotSupported(ignoredDefault, columnType ?? baseType);
+            return;
         }
 
         if (defaultValueSql != null)
@@ -441,6 +445,19 @@ internal partial class MySqlMigrationsSqlGenerator(MigrationsSqlGeneratorDepende
             var literal = Dependencies.TypeMappingSource.GetMappingForValue(defaultValue).GenerateSqlLiteral(defaultValue);
             builder.Append(" DEFAULT (").Append(literal).Append(")");
         }
+    }
+
+    private void LogDefaultValueNotSupported(string defaultValue, string columnType)
+    {
+        var eventId = MySqlEventId.DefaultValueNotSupportedWarning;
+        const string message = "The default value '{DefaultValue}' is being ignored, because the database server version {Version} does not support constant default values for type '{Type}' and does not support default value expressions in general.";
+        var definition = new EventDefinition<string, string, string>(
+            Dependencies.MigrationsLogger.Options,
+            eventId,
+            LogLevel.Warning,
+            nameof(MySqlEventId.DefaultValueNotSupportedWarning),
+            level => LoggerMessage.Define<string, string, string>(level, eventId, message));
+        definition.Log(Dependencies.MigrationsLogger, defaultValue, Server, columnType);
     }
 
     /// <summary>

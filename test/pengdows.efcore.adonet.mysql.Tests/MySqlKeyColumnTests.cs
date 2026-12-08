@@ -16,7 +16,7 @@ public class MySqlKeyColumnTests
     [Fact]
     public void Key_and_index_columns_are_bounded()
     {
-        using var context = new KeyedContext(new DbContextOptionsBuilder<KeyedContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new KeyedContext(new DbContextOptionsBuilder<KeyedContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
         var entity = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Keyed))!;
         string Column(string property)
             => entity.FindProperty(property)!.GetColumnType();
@@ -27,6 +27,64 @@ public class MySqlKeyColumnTests
         Assert.Equal("VARBINARY(3072)", Column(nameof(Keyed.Hash)));
         Assert.Equal("LONGTEXT", Column(nameof(Keyed.Plain)));
         Assert.Equal("VARCHAR(20)", Column(nameof(Keyed.Sized)));
+    }
+
+    [Fact]
+    public void Composite_utf8mb4_keys_reserve_room_for_non_string_columns()
+    {
+        using var context = new CompositeKeyContext(new DbContextOptionsBuilder<CompositeKeyContext>()
+            .AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
+        var entity = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(CompositeKey))!;
+
+        Assert.Equal(243, entity.FindProperty(nameof(CompositeKey.ExternalId))!.GetMaxLength());
+        Assert.Equal(243, entity.FindProperty(nameof(CompositeKey.VisualNumber))!.GetMaxLength());
+        Assert.Equal(243, entity.FindProperty(nameof(CompositeKey.TokenGroupId))!.GetMaxLength());
+    }
+
+    [Fact]
+    public void Legacy_key_limit_can_be_selected_on_the_dialect()
+    {
+        using var context = new CompositeKeyContext(new DbContextOptionsBuilder<CompositeKeyContext>()
+            .AllowManyDialects()
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", options => options.LimitKeyedOrIndexedStringColumnLength(767))
+            .Options);
+        var entity = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(CompositeKey))!;
+
+        Assert.Equal(51, entity.FindProperty(nameof(CompositeKey.ExternalId))!.GetMaxLength());
+        Assert.Equal(51, entity.FindProperty(nameof(CompositeKey.VisualNumber))!.GetMaxLength());
+        Assert.Equal(51, entity.FindProperty(nameof(CompositeKey.TokenGroupId))!.GetMaxLength());
+    }
+
+    [Fact]
+    public void Key_length_limit_can_be_disabled()
+    {
+        using var context = new CompositeKeyContext(new DbContextOptionsBuilder<CompositeKeyContext>()
+            .AllowManyDialects()
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", options => options.LimitKeyedOrIndexedStringColumnLength(null))
+            .Options);
+        var entity = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(CompositeKey))!;
+
+        Assert.Null(entity.FindProperty(nameof(CompositeKey.ExternalId))!.GetMaxLength());
+        Assert.Null(entity.FindProperty(nameof(CompositeKey.VisualNumber))!.GetMaxLength());
+        Assert.Null(entity.FindProperty(nameof(CompositeKey.TokenGroupId))!.GetMaxLength());
+    }
+
+    [Fact]
+    public void Key_length_limit_rejects_unsupported_values()
+        => Assert.Throws<ArgumentOutOfRangeException>(() => MySqlDialect.Instance.WithKeyLengthLimit(1000));
+
+    public sealed class CompositeKey
+    {
+        public Guid LocationId { get; set; }
+        public string ExternalId { get; set; } = "";
+        public string VisualNumber { get; set; } = "";
+        public string TokenGroupId { get; set; } = "";
+    }
+
+    public sealed class CompositeKeyContext(DbContextOptions<CompositeKeyContext> options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+            => modelBuilder.Entity<CompositeKey>().HasKey(x => new { x.LocationId, x.ExternalId, x.VisualNumber, x.TokenGroupId });
     }
 
     public class Keyed
@@ -85,7 +143,7 @@ public class MySqlDateTimeParameterTests
     [Fact]
     public void A_date_time_parameter_binds_as_DateTime()
     {
-        using var context = new pengdows.efcore.adonet.Testing.BlogContext(new DbContextOptionsBuilder<pengdows.efcore.adonet.Testing.BlogContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new pengdows.efcore.adonet.Testing.BlogContext(new DbContextOptionsBuilder<pengdows.efcore.adonet.Testing.BlogContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
 
         var mapping = context.GetService<Microsoft.EntityFrameworkCore.Storage.IRelationalTypeMappingSource>().FindMapping(typeof(DateTime))!;
 

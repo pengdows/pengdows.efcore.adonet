@@ -18,10 +18,51 @@ static pengdows.efcore.adonet.duckdb.DuckDbDbContextOptionsBuilderExtensions.Use
 static pengdows.efcore.adonet.duckdb.DuckDbDbContextOptionsBuilderExtensions.UseAdoNetDuckDb<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbDataSource! dataSource, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
 static readonly pengdows.efcore.adonet.duckdb.DuckDbDialect.Instance -> pengdows.efcore.adonet.duckdb.DuckDbDialect!
 pengdows.efcore.adonet.duckdb.DuckDbModelOptionsExtensions
+pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.UseStructMapping(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder! propertyBuilder, string? structColumnName = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.UseStructMapping<TComplex>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder<TComplex!>! propertyBuilder, string? structColumnName = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder<TComplex!>!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.HasStructFieldName<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, string! fieldName) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.HasStructFieldName(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! fieldName) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.HasStructFieldName<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>! propertyBuilder, string! fieldName) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.HasStructFieldName(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder! propertyBuilder, string! fieldName) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.HasStructFieldName<TComplex>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder<TComplex!>! propertyBuilder, string! fieldName) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexPropertyBuilder<TComplex!>!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.HasStructField<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, string! structColumnName, params string![]! nestedFieldNames) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
+static pengdows.efcore.adonet.duckdb.DuckDbStructMappingExtensions.HasStructField<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>! propertyBuilder, string! structColumnName, params string![]! nestedFieldNames) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>!
+pengdows.efcore.adonet.duckdb.UseStructMappingAttribute
+pengdows.efcore.adonet.duckdb.UseStructMappingAttribute.UseStructMappingAttribute() -> void
 static pengdows.efcore.adonet.duckdb.DuckDbModelOptionsExtensions.UseAutoIncrement(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static pengdows.efcore.adonet.duckdb.DuckDbModelOptionsExtensions.UseAutoIncrement<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
 static pengdows.efcore.adonet.duckdb.DuckDbModelOptionsExtensions.UseList<TElement>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<System.Collections.Generic.List<TElement>!>! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<System.Collections.Generic.List<TElement>!>!
 pengdows.efcore.adonet.duckdb.DuckDbDesignTimeServices
 pengdows.efcore.adonet.duckdb.DuckDbDesignTimeServices.DuckDbDesignTimeServices() -> void
+pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.SplitPart(this Microsoft.EntityFrameworkCore.DbFunctions! _, string! value, string! separator, int index) -> string!
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.GreaterThan(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.LessThan(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.GreaterThanOrEqual(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.LessThanOrEqual(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.StandardDeviationSample(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Collections.Generic.IEnumerable<int>! values) -> double?
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.StandardDeviationSample(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Collections.Generic.IEnumerable<long>! values) -> double?
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.StandardDeviationSample(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Collections.Generic.IEnumerable<float>! values) -> double?
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.StandardDeviationSample(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Collections.Generic.IEnumerable<double>! values) -> double?
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.StandardDeviationSample(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Collections.Generic.IEnumerable<decimal>! values) -> double?
+pengdows.efcore.adonet.duckdb.DuckDbFileSourceExtensions
+static pengdows.efcore.adonet.duckdb.DuckDbFileSourceExtensions.FromParquet(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string! pathOrGlob) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.duckdb.DuckDbFileSourceExtensions.FromCsv(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string! pathOrGlob) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.duckdb.DuckDbFileSourceExtensions.FromJsonFile(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string! pathOrGlob) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+pengdows.efcore.adonet.duckdb.DuckDBFileSourceAttribute
+pengdows.efcore.adonet.duckdb.DuckDBFileSourceAttribute.DuckDBFileSourceAttribute(string! function, string! path) -> void
+pengdows.efcore.adonet.duckdb.DuckDBFileSourceAttribute.Function.get -> string!
+pengdows.efcore.adonet.duckdb.DuckDBFileSourceAttribute.Path.get -> string!
+pengdows.efcore.adonet.duckdb.FromParquetAttribute
+pengdows.efcore.adonet.duckdb.FromParquetAttribute.FromParquetAttribute(string! path) -> void
+pengdows.efcore.adonet.duckdb.FromCsvAttribute
+pengdows.efcore.adonet.duckdb.FromCsvAttribute.FromCsvAttribute(string! path) -> void
+pengdows.efcore.adonet.duckdb.FromJsonFileAttribute
+pengdows.efcore.adonet.duckdb.FromJsonFileAttribute.FromJsonFileAttribute(string! path) -> void
+pengdows.efcore.adonet.duckdb.DuckDBFileSourceMetadataExtensions
+static pengdows.efcore.adonet.duckdb.DuckDBFileSourceMetadataExtensions.GetDuckDBFileSourceFunction(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> string?
+static pengdows.efcore.adonet.duckdb.DuckDBFileSourceMetadataExtensions.GetDuckDBFileSourcePath(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> string?
+static pengdows.efcore.adonet.duckdb.DuckDBFileSourceMetadataExtensions.GetParquetPath(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> string?
 static pengdows.efcore.adonet.duckdb.DuckDbDbContextOptionsBuilderExtensions.UseAdoNetDuckDb(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
 static pengdows.efcore.adonet.duckdb.DuckDbDbContextOptionsBuilderExtensions.UseAdoNetDuckDb<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!

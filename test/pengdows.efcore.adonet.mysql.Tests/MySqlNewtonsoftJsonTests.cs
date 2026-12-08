@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using pengdows.efcore.adonet.mysql.Json.Newtonsoft;
@@ -53,9 +55,33 @@ public class MySqlNewtonsoftJsonTests
 
     private static CustomerContext Context(bool mariaDb = false)
         => new(new DbContextOptionsBuilder<CustomerContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance).UseNewtonsoftJson())
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance).UseNewtonsoftJson())
             .Isolated("newtonsoft-json " + mariaDb)
             .Options);
+
+    [Fact]
+    public void JObject_and_poco_sql_literals_are_quoted_json_text()
+    {
+        using var context = Context();
+        var mappings = context.GetService<IRelationalTypeMappingSource>();
+        var token = JObject.Parse("{\"name\":\"Ada\"}");
+        var tokenLiteral = mappings.FindMapping(typeof(JObject))!.GenerateSqlLiteral(token);
+        var value = new Address { City = "Oslo", Zip = "0150" };
+        var pocoLiteral = mappings.FindMapping(typeof(Address), "json")!.GenerateSqlLiteral(value);
+
+        Assert.Equal(MySqlDialect.Instance.Sql.StringLiteral("{\"name\":\"Ada\"}"), tokenLiteral);
+        Assert.Equal(MySqlDialect.Instance.Sql.StringLiteral(JsonConvert.SerializeObject(value)), pocoLiteral);
+    }
+
+    [Fact]
+    public void Newtonsoft_json_string_sql_literal_preserves_the_json_quotes()
+    {
+        using var context = Context();
+        const string json = "\"Ada\"";
+        var mapping = context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(string), "json")!;
+
+        Assert.Equal(MySqlDialect.Instance.Sql.StringLiteral(json), mapping.GenerateSqlLiteral(json));
+    }
 
     [Fact]
     public void A_poco_and_json_tokens_are_json_columns()
@@ -142,7 +168,7 @@ public class MySqlNewtonsoftJsonTests
         bool tracked)
     {
         var options = new DbContextOptionsBuilder().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseNewtonsoftJson(everyColumn))
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseNewtonsoftJson(everyColumn))
             .Isolated("newtonsoft-json " + everyColumn)
             .Options;
         using var context = perProperty ? new TrackedCustomerContext(options) : new CustomerContext(options);

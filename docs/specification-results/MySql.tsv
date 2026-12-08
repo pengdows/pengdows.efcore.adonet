@@ -1,1 +1,1 @@
-# MySql: 29890 passed, 0 failed, 444 skipped of 30334. Full run on the current code (2026-11-01, after 5f909ff). Skips are attributed [SKIP:...] reasons in the overrides. Tests not listed passed.
+# MySql: 29923 passed, 0 failed, 425 skipped of 30348. Full EF Core 10.0.11 run on MySQL 8.4 (2026-12-05). Exact skip names/reasons are in mysql-skip-audit-2026-12-05.tsv. Tests not listed passed.

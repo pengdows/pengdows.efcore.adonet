@@ -1,0 +1,16 @@
+# MySQL and MariaDB real-server verification
+# Date: 2026-12-05
+# EF Core: 10.0.11
+# Servers: MySQL 8.4 and MariaDB 11.4, Testcontainers
+# Driver: MySqlConnector 2.6.2
+# Results are from the MySQL provider test project plus the shared EF Core specification suites.
+suite	server	passed	failed	skipped	total	duration
+provider	MySQL, MariaDB, and SingleStore smoke	729	0	3	732	1m15s
+specification	MySQL 8.4	29923	0	425	30348	9m28s
+specification	MariaDB 11.4	29070	0	1273	30343	8m12s
+
+# Commands (Debug/net10.0; MySqlConnector 2.6.2; Testcontainers; provider project includes the SingleStore smoke test)
+# dotnet test test/pengdows.efcore.adonet.mysql.Tests/pengdows.efcore.adonet.mysql.Tests.csproj --no-build --no-restore --logger 'trx;LogFileName=mysql-provider-final-extended.trx' --results-directory /tmp/pengdows-mysql-provider-final-extended --verbosity quiet
+# dotnet test test/pengdows.efcore.adonet.Specification.Tests/pengdows.efcore.adonet.Specification.Tests.csproj --no-restore --filter 'FullyQualifiedName~MySql' --logger 'trx;LogFileName=mysql-parity-tpt-final.trx' --results-directory /tmp/pengdows-mysql-parity-tpt-final --verbosity quiet
+# dotnet test test/pengdows.efcore.adonet.Specification.Tests/pengdows.efcore.adonet.Specification.Tests.csproj --no-restore --filter 'FullyQualifiedName~MariaDb' --logger 'trx;LogFileName=mariadb-parity-current-final.trx' --results-directory /tmp/pengdows-mariadb-parity-current-final --verbosity quiet
+# MySQL skips: docs/specification-results/mysql-skip-audit-2026-12-05.tsv

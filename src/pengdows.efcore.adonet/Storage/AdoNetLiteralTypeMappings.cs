@@ -48,6 +48,7 @@ public class AdoNetShortTypeMapping : ShortTypeMapping
 
     protected override string GenerateNonNullSqlLiteral(object value)
         => _dialect.FormatLiteral(value, StoreType, base.GenerateNonNullSqlLiteral(value));
+
 }
 
 public class AdoNetIntTypeMapping : IntTypeMapping
@@ -341,6 +342,7 @@ public class AdoNetTimeSpanTypeMapping : TimeSpanTypeMapping
 
     protected override string GenerateNonNullSqlLiteral(object value)
         => _dialect.FormatLiteral(value, StoreType, base.GenerateNonNullSqlLiteral(value));
+
 }
 
 public class AdoNetGuidTypeMapping : GuidTypeMapping

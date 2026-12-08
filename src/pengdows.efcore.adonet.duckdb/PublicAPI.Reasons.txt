@@ -1,2 +1,14 @@
 # One line per block of declarations in PublicAPI.Unshipped.txt: the block's first declaration, a separator, the reason (REVIEW_POLICY.md section D).
 override pengdows.efcore.adonet.duckdb.DuckDbDialect.Capabilities.get -> pengdows.efcore.adonet.IDatabaseCapabilities! | This provider's own public surface (its entry points, dialect and types).
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.SplitPart(this Microsoft.EntityFrameworkCore.DbFunctions! _, string! value, string! separator, int index) -> string! | Match the skuirrels DuckDB provider's DuckDB-specific split_part LINQ function.
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.GreaterThan(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool | Match the skuirrels provider's lexicographic DuckDB row-value comparison API.
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.LessThan(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool | Match the skuirrels provider's lexicographic DuckDB row-value comparison API.
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.GreaterThanOrEqual(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool | Match the skuirrels provider's lexicographic DuckDB row-value comparison API.
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.LessThanOrEqual(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Runtime.CompilerServices.ITuple! left, System.Runtime.CompilerServices.ITuple! right) -> bool | Match the skuirrels provider's lexicographic DuckDB row-value comparison API.
+static pengdows.efcore.adonet.duckdb.DuckDbFunctionsExtensions.StandardDeviationSample(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.Collections.Generic.IEnumerable<int>! values) -> double? | Match skuirrels' sample standard deviation aggregate for DuckDB group queries.
+pengdows.efcore.adonet.duckdb.DuckDbFileSourceExtensions | Query-only entity roots over DuckDB's Parquet, CSV, and JSON table functions.
+pengdows.efcore.adonet.duckdb.DuckDBFileSourceAttribute | Base metadata contract for file-backed entity types, matching the skuirrels file-source attributes.
+pengdows.efcore.adonet.duckdb.DuckDBFileSourceMetadataExtensions | Read file-source metadata from EF entity types, matching the skuirrels provider metadata API.
+pengdows.efcore.adonet.duckdb.FromParquetAttribute | Match the skuirrels class attribute for a Parquet-backed entity.
+pengdows.efcore.adonet.duckdb.FromCsvAttribute | Match the skuirrels class attribute for a CSV-backed entity.
+pengdows.efcore.adonet.duckdb.FromJsonFileAttribute | Match the skuirrels class attribute for a JSON-backed entity.

@@ -3,9 +3,44 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.EntityFrameworkCore.Storage;
 using pengdows.efcore.adonet.Migrations;
 
 namespace pengdows.efcore.adonet.sqlserver;
+
+/// <summary>Generates SQL Server's conditional blocks for idempotent migration scripts.</summary>
+internal sealed class SqlServerHistoryRepository(HistoryRepositoryDependencies dependencies, IAdoNetDialect dialect)
+    : AdoNetHistoryRepository(dependencies, dialect)
+{
+    public override string GetBeginIfNotExistsScript(string migrationId)
+        => ConditionalScript("NOT EXISTS", migrationId);
+
+    public override string GetBeginIfExistsScript(string migrationId)
+        => ConditionalScript("EXISTS", migrationId);
+
+    public override string GetCreateIfNotExistsScript()
+    {
+        var table = Dependencies.SqlGenerationHelper.DelimitIdentifier(TableName, TableSchema)
+            .Replace("'", "''", StringComparison.Ordinal);
+        return $"IF OBJECT_ID(N'{table}', N'U') IS NULL" + Environment.NewLine
+            + "BEGIN" + Environment.NewLine
+            + GetCreateScript()
+            + "END;" + Environment.NewLine;
+    }
+
+    public override string GetEndIfScript()
+        => "END;" + Environment.NewLine;
+
+    private string ConditionalScript(string condition, string migrationId)
+    {
+        ArgumentNullException.ThrowIfNull(migrationId);
+        var table = Dependencies.SqlGenerationHelper.DelimitIdentifier(TableName, TableSchema);
+        var column = Dependencies.SqlGenerationHelper.DelimitIdentifier(MigrationIdColumnName);
+        var escapedId = migrationId.Replace("'", "''", StringComparison.Ordinal);
+        return $"IF {condition} (SELECT 1 FROM {table} WHERE {column} = N'{escapedId}')" + Environment.NewLine
+            + "BEGIN" + Environment.NewLine;
+    }
+}
 
 /// <summary>
 ///     T-SQL where it differs from ISO: IDENTITY (with its seed and increment), sp_rename, ALTER COLUMN, named default

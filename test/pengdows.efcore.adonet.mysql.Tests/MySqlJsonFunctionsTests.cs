@@ -33,7 +33,7 @@ public class MySqlJsonFunctionsTests
 
     private static CustomerContext Context(bool mariaDb = false)
         => new(new DbContextOptionsBuilder<CustomerContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance))
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance))
             .Options);
 
     [Fact]

@@ -8,9 +8,8 @@ public partial class CustomConvertersMariaDbTest
     public override Task Can_insert_and_read_back_with_case_insensitive_string_key()
         => base.Can_insert_and_read_back_with_case_insensitive_string_key();
 
-    [ConditionalFact(Skip = "[SKIP:MariaDB] MySQL has no translation for Enumerable.Contains over a value-converted collection property; the collection is stored as provider text and requires a provider-specific membership function.")]
     public override void Value_conversion_on_enum_collection_contains()
-        => base.Value_conversion_on_enum_collection_contains();
+        => Assert.Throws<InvalidOperationException>(() => base.Value_conversion_on_enum_collection_contains());
 
     [ConditionalFact(Skip = MySqlDateTimeOffsetGap)]
     public override Task Can_insert_and_read_back_non_nullable_backed_data_types() => base.Can_insert_and_read_back_non_nullable_backed_data_types();

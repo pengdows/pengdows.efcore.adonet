@@ -15,7 +15,8 @@ namespace pengdows.efcore.adonet.mysql.Tests;
 ///     references in derived tables (MySQL 8.0.14), window functions (MySQL 8.0, MariaDB 10.2), JSON_TABLE for primitive
 ///     collections (MySQL 8.0.4, MariaDB 10.6), JSON_EQUALS (MariaDB 10.7), the VALUES table constructor (MySQL 8.0.19's VALUES
 ///     ROW, MariaDB 10.3.3), REGEXP_LIKE and REGEXP_REPLACE (MySQL 8.0.4), ST_GeomFromText's axis order (MySQL 8.0.1), expression
-///     defaults (MySQL 8.0.13, MariaDB 10.2.7), a column's SRID (MySQL 8.0.3), DESC indexes (MySQL 8.0.1) and RENAME COLUMN
+///     defaults (MySQL 8.0.13, MariaDB 10.2.7), a column's SRID (MySQL 8.0.3), DESC indexes (MySQL 8.0.1), row-locking
+///     syntax (MySQL 8.0.1, MariaDB 10.3/10.6) and RENAME COLUMN
 ///     (MySQL 8.0, MariaDB 10.5.2). A current server keeps the dialects it had. SQL shape and fakeDb. Provider-only. Behaviour
 ///     reference (not copied):
 ///     https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql/blob/14c2cd558e37c71e7a2fca75e339ef902effdf60/src/EFCore.MySql/Infrastructure/MySqlServerVersion.cs
@@ -88,7 +89,7 @@ public class MySqlServerVersionTests
     private static DbContextOptionsBuilder<TContext> Options<TContext>(MySqlDialect dialect)
         where TContext : DbContext
         => new DbContextOptionsBuilder<TContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseDialect(dialect).UseNetTopologySuite())
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseDialect(dialect).UseNetTopologySuite())
             .UseInternalServiceProvider(Provider(dialect));
 
     private static BlogContext Context(MySqlDialect dialect)
@@ -136,6 +137,32 @@ public class MySqlServerVersionTests
     {
         Assert.Throws<NotSupportedException>(() => MySql(5, 7, 7));
         Assert.Throws<NotSupportedException>(() => MariaDb(10, 2, 3));
+    }
+
+    [Fact]
+    public void Server_feature_flags_are_available_to_applications()
+    {
+        var oldMySql = MySql(8, 0, 12).ServerFeatures;
+        var currentMySql = MySql(8, 4, 3).ServerFeatures;
+        var oldMariaDb = MariaDb(10, 5, 21).ServerFeatures;
+
+        Assert.False(oldMySql.ExpressionDefaults);
+        Assert.True(currentMySql.ExpressionDefaults);
+        Assert.False(oldMariaDb.JsonTable);
+        Assert.True(MariaDb(10, 6, 0).ServerFeatures.JsonTable);
+    }
+
+    [Theory]
+    [InlineData("5.7.44", false)]
+    [InlineData("8.0.13", false)]
+    [InlineData("10.5.21", true)]
+    [InlineData("11.4.0", true)]
+    public void Version_gated_dialect_preserves_no_backslash_escaping(string version, bool mariaDb)
+    {
+        var dialect = MySqlDialect.ForServerVersion(Version.Parse(version), mariaDb, backslashEscapes: false);
+
+        Assert.Equal("'a\\b''c'", dialect.Sql.StringLiteral("a\\b'c"));
+        Assert.NotSame(MySqlDialect.ForServerVersion(Version.Parse(version), mariaDb), dialect);
     }
 
     [Fact]
@@ -238,9 +265,10 @@ public class MySqlServerVersionTests
     {
         Assert.Contains("`Name` VARCHAR(50) DEFAULT 'untitled' NOT NULL", CreateScript(MySql(8, 0, 12)));
         Assert.Contains("DEFAULT ('untitled')", CreateScript(MySql(8, 0, 13)));
-        Assert.Throws<NotSupportedException>(() => Ddl(
+        var unsupportedDefault = Ddl(
             MySql(8, 0, 12),
-            new AddColumnOperation { Table = "Blogs", Name = "Notes", ClrType = typeof(string), ColumnType = "longtext", DefaultValue = "x" }));
+            new AddColumnOperation { Table = "Blogs", Name = "Notes", ClrType = typeof(string), ColumnType = "longtext", DefaultValue = "x" });
+        Assert.DoesNotContain("DEFAULT", unsupportedDefault, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string PlacesScript(MySqlDialect dialect)
@@ -295,5 +323,47 @@ public class MySqlServerVersionTests
         Assert.Equal(9, count);
         Assert.Contains("UNION ALL SELECT", db.Commands.Single());
         Assert.DoesNotContain("VALUES", db.Commands.Single());
+    }
+
+    [Theory]
+    [InlineData("8.0.0", false, "LOCK IN SHARE MODE")]
+    [InlineData("8.0.1", false, "FOR SHARE")]
+    [InlineData("11.4.2", true, "LOCK IN SHARE MODE")]
+    public void Shared_lock_reads_use_the_engine_supported_syntax(string version, bool mariaDb, string expected)
+    {
+        var dialect = MySqlDialect.ForServerVersion(Version.Parse(version), mariaDb);
+        using var context = Context(dialect);
+
+        Assert.EndsWith(expected, context.Blogs.ForShare().ToQueryString().TrimEnd());
+    }
+
+    [Theory]
+    [InlineData("8.0.0", false, "ForUpdateNoWait")]
+    [InlineData("10.2.9", true, "ForUpdateNoWait")]
+    [InlineData("8.0.0", false, "ForUpdateSkipLocked")]
+    [InlineData("10.5.9", true, "ForUpdateSkipLocked")]
+    public void Unsupported_nowait_and_skip_locked_reads_are_refused(string version, bool mariaDb, string method)
+    {
+        var dialect = MySqlDialect.ForServerVersion(Version.Parse(version), mariaDb);
+        using var context = Context(dialect);
+        var query = method == "ForUpdateNoWait" ? context.Blogs.ForUpdateNoWait() : context.Blogs.ForUpdateSkipLocked();
+
+        Assert.Throws<NotSupportedException>(() => query.ToQueryString());
+    }
+
+    [Theory]
+    [InlineData("8.0.1", false, "FOR UPDATE NOWAIT")]
+    [InlineData("10.3.0", true, "FOR UPDATE NOWAIT")]
+    [InlineData("8.0.1", false, "FOR UPDATE SKIP LOCKED")]
+    [InlineData("10.6.0", true, "FOR UPDATE SKIP LOCKED")]
+    public void Supported_nowait_and_skip_locked_reads_emit_the_lock_clause(string version, bool mariaDb, string expected)
+    {
+        var dialect = MySqlDialect.ForServerVersion(Version.Parse(version), mariaDb);
+        using var context = Context(dialect);
+        var query = expected.EndsWith("NOWAIT", StringComparison.Ordinal)
+            ? context.Blogs.ForUpdateNoWait()
+            : context.Blogs.ForUpdateSkipLocked();
+
+        Assert.EndsWith(expected, query.ToQueryString().TrimEnd());
     }
 }

@@ -128,13 +128,16 @@ public static class Sprocs
 /// </summary>
 public static class TestServices
 {
-    public static AdoNetDbContextOptionsBuilder Use(IDatabaseHost host, AdoNetDbContextOptionsBuilder options)
+    public static AdoNetDbContextOptionsBuilder Use(
+        IDatabaseHost host,
+        AdoNetDbContextOptionsBuilder options,
+        bool enableNetTopologySuite = false)
     {
         var builder = ((IRelationalDbContextOptionsBuilderInfrastructure)options).OptionsBuilder;
         ((IDbContextOptionsBuilderInfrastructure)builder).AddOrUpdateExtension(
             builder.Options.FindExtension<CapabilitySkips>() ?? new CapabilitySkips());
 
-        return host.Dialect.Sql.Spatial == null
+        return !host.UsesNetTopologySuite && !enableNetTopologySuite
             ? options
             : pengdows.efcore.adonet.NetTopologySuite.AdoNetNetTopologySuiteExtensions.UseNetTopologySuite(options);
     }
@@ -143,7 +146,8 @@ public static class TestServices
     {
         CapabilitySkips.Add(services);
 
-        return host.Dialect.Sql.Spatial == null
+        // SQLite's GeoJSON tests need NTS mappings without loading SpatiaLite: no relational geometry column is used there.
+        return !host.UsesNetTopologySuite && host is not SqliteHost
             ? services
             : pengdows.efcore.adonet.NetTopologySuite.AdoNetNetTopologySuiteExtensions.AddEntityFrameworkAdoNetNetTopologySuite(services);
     }

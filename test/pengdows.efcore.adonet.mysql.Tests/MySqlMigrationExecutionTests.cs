@@ -30,6 +30,7 @@ public class MySqlMigrationExecutionTests
                     columns: table => new
                     {
                         Code = table.Column<string>(type: "VARCHAR(300)", nullable: false).Annotation("MySql:CharSet", "latin1"),
+                        Label = table.Column<string>(type: "VARCHAR(100)", nullable: false),
                         Token = table.Column<Guid>(type: "CHAR(36)", nullable: false).Annotation("MySql:GuidCollation", "ascii_bin"),
                         Location = table.Column<byte[]>(type: "POINT", nullable: false).Annotation("MySql:SpatialReferenceSystemId", 4326)
                     },
@@ -40,6 +41,8 @@ public class MySqlMigrationExecutionTests
             migrationBuilder.CreateIndex("IX_Shelves_Code", "Shelves", "Code")
                 .Annotation("MySql:FullTextIndex", true)
                 .Annotation("MySql:FullTextParser", "ngram");
+            migrationBuilder.CreateIndex("IX_Shelves_Code_Label", "Shelves", ["Code", "Label"])
+                .Annotation("MySql:FullTextIndex", true);
             migrationBuilder.AlterTable("Shelves")
                 .Annotation("MySql:StoreOptions", "ENGINE=MyISAM,ROW_FORMAT=COMPACT,")
                 .OldAnnotation("MySql:StoreOptions", "ENGINE=InnoDB,");
@@ -60,6 +63,7 @@ public class MySqlMigrationExecutionTests
         var ddl = string.Join("\n", db.Commands);
         Assert.Contains($"CREATE TABLE {Q}Shelves{Q} (", ddl);
         Assert.Contains($"{Q}Code{Q} VARCHAR(300) CHARACTER SET latin1 NOT NULL", ddl);
+        Assert.Contains($"CREATE FULLTEXT INDEX {Q}IX_Shelves_Code_Label{Q} ON {Q}Shelves{Q} ({Q}Code{Q}, {Q}Label{Q});", ddl);
         Assert.Contains($"{Q}Token{Q} CHAR(36) NOT NULL COLLATE {Q}ascii_bin{Q}", ddl);
         Assert.Contains($"{Q}Location{Q} POINT NOT NULL " + srid, ddl);
         Assert.Contains($"PRIMARY KEY ({Q}Code{Q}(20))", ddl);

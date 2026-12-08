@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -15,30 +16,167 @@ internal class DuckDbMigrationsSqlGenerator(MigrationsSqlGeneratorDependencies d
 {
     protected override void Generate(CreateTableOperation operation, IModel? model, MigrationCommandListBuilder builder, bool terminate = true)
     {
-        foreach (var column in operation.Columns.Where(IsIdentity))
+        var originalColumns = operation.Columns.ToArray();
+        var structColumns = StructColumns(operation, model);
+        if (structColumns is not null)
         {
-            builder
-                .Append("CREATE SEQUENCE ")
-                .Append(Dependencies.SqlGenerationHelper.DelimitIdentifier(SequenceName(operation.Name, column.Name), operation.Schema))
-                .AppendLine(Dependencies.SqlGenerationHelper.StatementTerminator);
-            EndStatement(builder);
+            operation.Columns.Clear();
+            operation.Columns.AddRange(structColumns);
         }
 
-        base.Generate(operation, model, builder, terminate);
-
-        if (!terminate)
+        try
         {
-            return;
+            foreach (var column in operation.Columns.Where(IsIdentity))
+            {
+                builder
+                    .Append("CREATE SEQUENCE ")
+                    .Append(Dependencies.SqlGenerationHelper.DelimitIdentifier(SequenceName(operation.Name, column.Name), operation.Schema))
+                    .AppendLine(Dependencies.SqlGenerationHelper.StatementTerminator);
+                EndStatement(builder);
+            }
+
+            base.Generate(operation, model, builder, terminate);
+
+            if (!terminate)
+            {
+                return;
+            }
+
+            if (operation.Comment is { Length: > 0 } tableComment)
+            {
+                CommentOn(builder, "TABLE", Dependencies.SqlGenerationHelper.DelimitIdentifier(operation.Name, operation.Schema), tableComment);
+            }
+
+            foreach (var column in operation.Columns.Where(column => column.Comment is not null))
+            {
+                CommentOn(builder, "COLUMN", Dependencies.SqlGenerationHelper.DelimitIdentifier(column.Name, operation.Name), column.Comment);
+            }
+        }
+        finally
+        {
+            if (structColumns is not null)
+            {
+                operation.Columns.Clear();
+                operation.Columns.AddRange(originalColumns);
+            }
+        }
+    }
+
+    private IReadOnlyList<AddColumnOperation>? StructColumns(CreateTableOperation operation, IModel? model)
+    {
+        var table = model?.GetRelationalModel().FindTable(operation.Name, operation.Schema);
+        if (table is null)
+        {
+            return null;
         }
 
-        if (operation.Comment is { Length: > 0 } tableComment)
+        var relationalColumns = table.Columns.ToDictionary(column => column.Name, StringComparer.Ordinal);
+        var structFields = relationalColumns.Values
+            .SelectMany(column => column.PropertyMappings
+                .Select(mapping => (Column: column, Info: mapping.Property.FindAnnotation("AdoNet:DuckDB:StructField")?.Value as DuckDbStructFieldInfo)))
+            .Where(item => item.Info is not null)
+            .GroupBy(item => item.Info!.StructColumnName, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
+        if (structFields.Count == 0)
         {
-            CommentOn(builder, "TABLE", Dependencies.SqlGenerationHelper.DelimitIdentifier(operation.Name, operation.Schema), tableComment);
+            return null;
         }
 
-        foreach (var column in operation.Columns.Where(column => column.Comment is not null))
+        var helper = Dependencies.SqlGenerationHelper;
+        var result = new List<AddColumnOperation>();
+        var emitted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var column in operation.Columns)
         {
-            CommentOn(builder, "COLUMN", Dependencies.SqlGenerationHelper.DelimitIdentifier(column.Name, operation.Name), column.Comment);
+            var field = relationalColumns.TryGetValue(column.Name, out var relationalColumn)
+                ? relationalColumn.PropertyMappings
+                    .Select(mapping => mapping.Property.FindAnnotation("AdoNet:DuckDB:StructField")?.Value as DuckDbStructFieldInfo)
+                    .FirstOrDefault(info => info is not null)
+                : null;
+            if (field is null)
+            {
+                result.Add(column);
+                continue;
+            }
+
+            if (!emitted.Add(field.StructColumnName))
+            {
+                continue;
+            }
+
+            var fields = structFields[field.StructColumnName]
+                .GroupBy(item => string.Join("/", item.Info!.NestedFieldNames.Append(item.Info.LeafFieldName)), StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .OrderBy(item => operation.Columns.FindIndex(candidate => candidate.Name == item.Column.Name))
+                .ToArray();
+
+            var leafOperations = fields.Select(item => operation.Columns.FirstOrDefault(candidate => candidate.Name == item.Column.Name)
+                    ?? throw new InvalidOperationException($"DuckDB STRUCT leaf column '{item.Column.Name}' was not present in CREATE TABLE."))
+                .ToArray();
+            var structFieldsRoot = new StructFieldTypeNode();
+            for (var index = 0; index < fields.Length; index++)
+            {
+                var item = fields[index];
+                var storeType = leafOperations[index].ColumnType ?? item.Info!.StoreType
+                    ?? throw new InvalidOperationException($"DuckDB STRUCT leaf '{item.Info!.LeafFieldName}' has no store type.");
+                structFieldsRoot.Add(item.Info!, storeType);
+            }
+
+            var structType = structFieldsRoot.Render(helper);
+            var root = fields[0].Info!;
+            result.Add(new AddColumnOperation
+            {
+                Name = field.StructColumnName,
+                Table = operation.Name,
+                Schema = operation.Schema,
+                ClrType = root.StructClrType,
+                ColumnType = structType,
+                IsNullable = root.IsRootNullable
+            });
+        }
+
+        return result;
+    }
+
+    private sealed class StructFieldTypeNode(string? name = null)
+    {
+        private readonly List<StructFieldTypeNode> _children = [];
+
+        public string? Name { get; } = name;
+
+        public string? StoreType { get; private set; }
+
+        public void Add(DuckDbStructFieldInfo field, string storeType)
+        {
+            var current = this;
+            foreach (var nestedName in field.NestedFieldNames)
+            {
+                current = current.GetOrAdd(nestedName);
+            }
+
+            var leaf = current.GetOrAdd(field.LeafFieldName);
+            if (leaf.StoreType is not null)
+            {
+                throw new InvalidOperationException($"DuckDB STRUCT field '{field.LeafFieldName}' was mapped more than once.");
+            }
+
+            leaf.StoreType = storeType;
+        }
+
+        public string Render(ISqlGenerationHelper helper)
+            => "STRUCT(" + string.Join(", ", _children.Select(child =>
+                helper.DelimitIdentifier(child.Name!) + " " + (child.StoreType ?? child.Render(helper)))) + ")";
+
+        private StructFieldTypeNode GetOrAdd(string name)
+        {
+            var existing = _children.FirstOrDefault(child => string.Equals(child.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                return existing;
+            }
+
+            var created = new StructFieldTypeNode(name);
+            _children.Add(created);
+            return created;
         }
     }
 

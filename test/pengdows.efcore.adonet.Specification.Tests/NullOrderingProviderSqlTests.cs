@@ -73,5 +73,5 @@ public sealed class NullOrderingProviderSqlTests
 
     [Fact]
     public void MySQL_refuses_the_option()
-        => Assert.Throws<NotSupportedException>(() => Sql((b, o) => b.UseAdoNetMySql("Server=localhost", o)));
+        => Assert.Throws<NotSupportedException>(() => Sql((b, o) => b.UseAdoNet(MySqlConnector.MySqlConnectorFactory.Instance, "Server=localhost", MySqlDialect.Instance, o)));
 }

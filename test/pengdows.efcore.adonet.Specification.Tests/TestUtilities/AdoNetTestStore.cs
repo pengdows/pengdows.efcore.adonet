@@ -1,4 +1,8 @@
 using pengdows.efcore.adonet.Infrastructure;
+using System.Globalization;
+using System.Text;
+using pengdows.efcore.adonet.sqlite;
+using Microsoft.Data.Sqlite;
 
 namespace pengdows.efcore.adonet.Specification.Tests;
 
@@ -26,8 +30,19 @@ public class AdoNetTestStore<THost> : RelationalTestStore
     }
 
     private AdoNetTestStore(string name, bool shared, string databaseName)
-        : base(name, shared, Host.CreateConnection(Host.ConnectionStringFor(databaseName)))
+        : base(name, shared, Host.CreateConnection(ConnectionStringFor(name, databaseName)))
         => _databaseName = databaseName;
+
+    private static string ConnectionStringFor(string storeName, string databaseName)
+    {
+        var connectionString = Host.ConnectionStringFor(databaseName);
+        if (Host is SqliteHost && (storeName.StartsWith("Transaction", StringComparison.Ordinal) || storeName == "Interception"))
+        {
+            connectionString = new SqliteConnectionStringBuilder(connectionString) { Cache = SqliteCacheMode.Shared }.ToString();
+        }
+
+        return connectionString;
+    }
 
     // Test store names are EF's (e.g. "Northwind"); one database per name and host.
     private static string DatabaseName(string name)
@@ -47,16 +62,42 @@ public class AdoNetTestStore<THost> : RelationalTestStore
     // one's transaction), unless a test asks for a connection string.
     public override DbContextOptionsBuilder AddProviderOptions(DbContextOptionsBuilder builder)
     {
-        var options = SqlLog.AddTo(
-            UseConnectionString
+        DbContextOptionsBuilder providerOptions;
+        if (SqliteHost.UsesMicrosoftReference)
+        {
+            // The reference run configures only Microsoft's provider: no pengdows options, dialect or test services.
+            providerOptions = UseConnectionString
+                ? Host.UseProvider(builder, ConnectionString, _ => { })
+                : Host.UseProvider(builder, Connection, _ => { });
+        }
+        else if (Host is SqliteHost && Name == "Interception")
+        {
+            // EF's SQLite interception fixture gives each context its own open connection. Keep that lifecycle while
+            // using the same file-backed store so raw BeginTransaction calls work without sharing transaction state.
+            var connection = Host.CreateConnection(ConnectionString);
+            connection.Open();
+            providerOptions = builder.UseAdoNetSqlite(connection, contextOwnsConnection: true, Configure);
+        }
+        else
+        {
+            providerOptions = UseConnectionString
                 ? Host.UseProvider(builder, ConnectionString, Configure)
-                : Host.UseProvider(builder, Connection, Configure));
+                : Host.UseProvider(builder, Connection, Configure);
+        }
+
+        var options = SqlLog.AddTo(providerOptions);
 
         return options;
     }
 
-    private static void Configure(AdoNetDbContextOptionsBuilder options)
-        => TestServices.Use(Host, options.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery).CommandTimeout(300));
+    private void Configure(AdoNetDbContextOptionsBuilder options)
+    {
+        var jsonGeometryFixture = Host is SqliteHost && (Name is "JsonTypes" or "BadDataJsonDeserialization");
+        TestServices.Use(
+            Host,
+            options.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery).CommandTimeout(300),
+            enableNetTopologySuite: jsonGeometryFixture);
+    }
 
     // As EF's own stores: an empty database, then EnsureCreated, which creates the tables and runs the model's seeding
     // (UseSeeding/UseAsyncSeeding), then the test's own seed. Behaviour reference (not copied):
@@ -79,12 +120,108 @@ public class AdoNetTestStore<THost> : RelationalTestStore
             await seed(context);
         }
 
+        // ShipVia is intentionally unmapped in the LINQ model (upstream uses the complete Northwind SQL script).
+        // EnsureCreated cannot seed that omitted column, but raw-SQL composition tests read it from Orders.
+        if ((Name == "Northwind") && (Host is SqliteHost))
+        {
+            var data = Microsoft.EntityFrameworkCore.TestModels.Northwind.NorthwindData.Instance;
+            await AddColumnsAsync(context, "Employees", [
+                ("Address", "TEXT"), ("BirthDate", "TEXT"), ("Extension", "TEXT"), ("HireDate", "TEXT"),
+                ("HomePhone", "TEXT"), ("LastName", "TEXT"), ("Notes", "TEXT"), ("Photo", "BLOB"),
+                ("PhotoPath", "TEXT"), ("PostalCode", "TEXT"), ("Region", "TEXT"), ("TitleOfCourtesy", "TEXT")
+            ]);
+            await context.Database.ExecuteSqlRawAsync(UpdateColumns("Employees", "EmployeeID", data.Employees,
+                ("Address", employee => employee.Address), ("BirthDate", employee => employee.BirthDate),
+                ("Extension", employee => employee.Extension), ("HireDate", employee => employee.HireDate),
+                ("HomePhone", employee => employee.HomePhone), ("LastName", employee => employee.LastName),
+                ("Notes", employee => employee.Notes), ("Photo", employee => employee.Photo),
+                ("PhotoPath", employee => employee.PhotoPath), ("PostalCode", employee => employee.PostalCode),
+                ("Region", employee => employee.Region), ("TitleOfCourtesy", employee => employee.TitleOfCourtesy)));
+
+            await AddColumnsAsync(context, "Products", [
+                ("CategoryID", "INTEGER"), ("QuantityPerUnit", "TEXT"), ("ReorderLevel", "INTEGER"), ("UnitsOnOrder", "INTEGER")
+            ]);
+            await context.Database.ExecuteSqlRawAsync(UpdateColumns("Products", "ProductID", data.Products,
+                ("CategoryID", product => product.CategoryID), ("QuantityPerUnit", product => product.QuantityPerUnit),
+                ("ReorderLevel", product => product.ReorderLevel), ("UnitsOnOrder", product => product.UnitsOnOrder)));
+
+            await AddColumnsAsync(context, "Orders", [
+                ("Freight", "TEXT"), ("RequiredDate", "TEXT"), ("ShipAddress", "TEXT"), ("ShipCity", "TEXT"),
+                ("ShipCountry", "TEXT"), ("ShipName", "TEXT"), ("ShipPostalCode", "TEXT"), ("ShipRegion", "TEXT"),
+                ("ShippedDate", "TEXT"), ("ShipVia", "INTEGER")
+            ]);
+            await context.Database.ExecuteSqlRawAsync(UpdateColumns("Orders", "OrderID", data.Orders,
+                ("Freight", order => order.Freight), ("RequiredDate", order => order.RequiredDate),
+                ("ShipAddress", order => order.ShipAddress), ("ShipCity", order => order.ShipCity),
+                ("ShipCountry", order => order.ShipCountry), ("ShipName", order => order.ShipName),
+                ("ShipPostalCode", order => order.ShipPostalCode), ("ShipRegion", order => order.ShipRegion),
+                ("ShippedDate", order => order.ShippedDate), ("ShipVia", order => order.ShipVia)));
+
+            // The upstream SQLite Northwind database is loaded from SQL literals. EF's model seed binds Discount as
+            // single-precision float, which widens its binary approximation to double in SQLite and changes decimal casts.
+            var details = Microsoft.EntityFrameworkCore.TestModels.Northwind.NorthwindData.Instance.OrderDetails;
+            var discountCases = string.Join(" ", details.Select(detail =>
+                $"WHEN '{detail.OrderID}:{detail.ProductID}' THEN {detail.Discount.ToString("G7", System.Globalization.CultureInfo.InvariantCulture)}"));
+            await context.Database.ExecuteSqlRawAsync(
+                $"UPDATE \"Order Details\" SET \"Discount\" = CASE (CAST(\"OrderID\" AS TEXT) || ':' || CAST(\"ProductID\" AS TEXT)) {discountCases} ELSE \"Discount\" END");
+        }
+
+        // The MySQL fixture's LINQ model intentionally omits ShipVia, but EF's raw-SQL Northwind cases project that
+        // canonical column. Unlike the upstream MySQL fixture's prebuilt database, EnsureCreated only creates mapped
+        // properties, so restore the physical column and its seed values here.
+        if ((Name == "Northwind") && (Host is MySqlHost))
+        {
+            var data = Microsoft.EntityFrameworkCore.TestModels.Northwind.NorthwindData.Instance;
+            await AddColumnsAsync(context, "Orders", [("ShipVia", "INTEGER")]);
+            await context.Database.ExecuteSqlRawAsync(UpdateColumns("Orders", "OrderID", data.Orders,
+                ("ShipVia", order => order.ShipVia)));
+        }
+
         // Northwind is shared by fixtures of several suites, whichever creates it first; its procedures come with it.
         if (Name == "Northwind")
         {
             await NorthwindProcedureSeeding.CreateAsync<THost>(context);
         }
     }
+
+    private static async Task AddColumnsAsync(DbContext context, string table, (string Name, string Type)[] columns)
+    {
+        foreach (var (name, type) in columns)
+        {
+            await context.Database.ExecuteSqlRawAsync(
+                $"ALTER TABLE {QuoteIdentifier(table)} ADD COLUMN {QuoteIdentifier(name)} {type}");
+        }
+    }
+
+    private static string UpdateColumns<TEntity>(string table, string key, IEnumerable<TEntity> rows,
+        params (string Name, Func<TEntity, object?> Value)[] columns)
+    {
+        var rowList = rows.ToArray();
+        var updates = columns.Select(column =>
+            $"{QuoteIdentifier(column.Name)} = CASE {QuoteIdentifier(key)} {string.Join(" ", rowList.Select(row => $"WHEN {SqlLiteral(typeof(TEntity).GetProperty(key)?.GetValue(row))} THEN {SqlLiteral(column.Value(row))}"))} ELSE {QuoteIdentifier(column.Name)} END");
+        return $"UPDATE {QuoteIdentifier(table)} SET {string.Join(", ", updates)}";
+    }
+
+    private static string QuoteIdentifier(string identifier)
+    {
+        var sql = Host.Dialect.Sql;
+        var escaped = identifier.Replace(sql.IdentifierQuoteSuffix, sql.IdentifierQuoteSuffix + sql.IdentifierQuoteSuffix, StringComparison.Ordinal);
+        return $"{sql.IdentifierQuotePrefix}{escaped}{sql.IdentifierQuoteSuffix}";
+    }
+
+    private static string SqlLiteral(object? value)
+        => value switch
+        {
+            null => "NULL",
+            string text => "'" + text.Replace("'", "''", StringComparison.Ordinal) + "'",
+            byte[] bytes => "X'" + Convert.ToHexString(bytes) + "'",
+            DateTime dateTime => "'" + dateTime.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture) + "'",
+            DateTimeOffset dateTimeOffset => "'" + dateTimeOffset.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture) + "'",
+            TimeSpan timeSpan => "'" + timeSpan.ToString("c", CultureInfo.InvariantCulture) + "'",
+            bool boolean => boolean ? "1" : "0",
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture) ?? "NULL",
+            _ => throw new NotSupportedException($"Cannot write a Northwind seed value of type '{value.GetType()}'.")
+        };
 
     // EF's relational store leaves its own connection open after setup. Closed here, as every context's is between uses: a
     // database with one writer at a time (pengdows.flatfile) would otherwise be locked against the tests themselves.
@@ -150,5 +287,7 @@ public class AdoNetTestStoreFactory<THost> : RelationalTestStoreFactory
         => new AdoNetTestStore<THost>(storeName, shared: true);
 
     public override IServiceCollection AddProviderServices(IServiceCollection serviceCollection)
-        => TestServices.Add(new THost(), serviceCollection.AddEntityFrameworkAdoNet(new THost().Dialect));
+        => SqliteHost.UsesMicrosoftReference && typeof(THost) == typeof(SqliteHost)
+            ? SqliteHost.AddMicrosoftSqliteServices(serviceCollection)
+            : TestServices.Add(new THost(), serviceCollection.AddEntityFrameworkAdoNet(new THost().Dialect));
 }

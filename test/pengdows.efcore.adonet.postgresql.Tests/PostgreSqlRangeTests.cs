@@ -7,7 +7,7 @@ namespace pengdows.efcore.adonet.postgresql.Tests;
 
 /// <summary>
 ///     A range is its own PostgreSQL type: it round-trips as the CLR range, its literal is the range text cast to its type, and a
-///     range parameter matches its row. Arrays of ranges are not covered yet (EF's model finalization rejects them).
+///     range parameter matches its row. Range arrays must also survive model finalization and bind as the matching native array type.
 /// </summary>
 public class PostgreSqlRangeTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>, IAsyncLifetime
 {
@@ -63,10 +63,44 @@ public class PostgreSqlRangeTests(PostgreSqlFixture fixture) : IClassFixture<Pos
         Assert.Equal(1, matched);
     }
 
+    [Fact]
+    public async Task An_array_of_ranges_round_trips_and_matches_a_parameter()
+    {
+        var ranges = new[]
+        {
+            new NpgsqlRange<int>(1, true, 5, false),
+            new NpgsqlRange<int>(10, true, 20, false)
+        };
+        await using (var context = Context())
+        {
+            context.Rows.Add(new RangeRow { Id = 2, Single = ranges[0], Many = ranges });
+            await context.SaveChangesAsync(Ct);
+        }
+
+        await using var verify = Context();
+        var row = await verify.Rows.AsNoTracking().SingleAsync(r => r.Id == 2, Ct);
+        Assert.Equal(ranges, row.Many);
+        Assert.Equal(2, await verify.Rows.AsNoTracking()
+            .Where(r => r.Many.Contains(ranges[1]))
+            .Select(r => r.Id)
+            .SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task An_integer_array_materializes_from_a_raw_query()
+    {
+        await using var context = fixture.CreateContext();
+
+        var value = await context.Database.SqlQueryRaw<int[]>("SELECT ARRAY[1, 2, 3]::integer[] AS \"Value\"").SingleAsync(Ct);
+
+        Assert.Equal([1, 2, 3], value);
+    }
+
     public sealed class RangeRow
     {
         public int Id { get; set; }
         public NpgsqlRange<int> Single { get; set; }
+        public NpgsqlRange<int>[] Many { get; set; } = [];
     }
 
     public sealed class RangeContext(DbContextOptions<RangeContext> options) : DbContext(options)
@@ -77,6 +111,7 @@ public class PostgreSqlRangeTests(PostgreSqlFixture fixture) : IClassFixture<Pos
             => modelBuilder.Entity<RangeRow>(e =>
             {
                 e.Property(r => r.Single).HasColumnType("int4range");
+                e.Property(r => r.Many).HasColumnType("int4range[]");
             });
     }
 }

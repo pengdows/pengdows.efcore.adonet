@@ -6,6 +6,8 @@
     <SystemSqliteLibrary Condition="'$(SystemSqliteLibrary)' == ''">/usr/lib/x86_64-linux-gnu/libsqlite3.so.0</SystemSqliteLibrary>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\pengdows.efcore.adonet.sqlite\pengdows.efcore.adonet.sqlite.csproj" />
+    <ProjectReference Include="..\..\src\pengdows.efcore.adonet.NetTopologySuite\pengdows.efcore.adonet.NetTopologySuite.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <!-- Only the managed bundle's native SQLite is left out: loading mod_spatialite beside it crashes the process. -->
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" ExcludeAssets="native" />

@@ -91,7 +91,6 @@ public sealed class CapabilitySkips : IDbContextOptionsExtension
             {
                 throw new CapabilitySkipException($"[SKIP:{dialect.Name}] {e.Message}");
             }
-
         }
     }
 

@@ -33,6 +33,17 @@ public sealed class MySqlProviderComparisonTests(MySqlFixture fixture, ITestOutp
     }
 
     [Fact]
+    public async Task Providers_return_the_same_rows_for_inline_collection_contains()
+    {
+        var oracle = await RunInlineCollectionQueries("comparison_contains_oracle_", ProviderKind.Oracle);
+        var oursConnector = await RunInlineCollectionQueries("comparison_contains_connector_", ProviderKind.OursMySqlConnector);
+        var oursMySqlData = await RunInlineCollectionQueries("comparison_contains_data_", ProviderKind.OursMySqlData);
+
+        AssertContainsEquivalent(oracle, oursConnector);
+        AssertContainsEquivalent(oracle, oursMySqlData);
+    }
+
+    [Fact]
     public async Task Providers_have_comparable_steady_state_performance()
     {
         const int iterations = 30;
@@ -63,6 +74,16 @@ public sealed class MySqlProviderComparisonTests(MySqlFixture fixture, ITestOutp
         Assert.Equal(expected.TopScores, actual.TopScores);
         Assert.Equal(expected.MatchingBlogCount, actual.MatchingBlogCount);
         Assert.Equal(expected.ChangedScore, actual.ChangedScore);
+    }
+
+    private static void AssertContainsEquivalent(ContainsQuerySnapshot expected, ContainsQuerySnapshot actual)
+    {
+        Assert.Equal(expected.InlineAsync, actual.InlineAsync);
+        Assert.Equal(expected.InlineSync, actual.InlineSync);
+        Assert.Equal(expected.ClosureMixAsync, actual.ClosureMixAsync);
+        Assert.Equal(expected.ClosureMixSync, actual.ClosureMixSync);
+        Assert.Equal(expected.ClosureChangedAsync, actual.ClosureChangedAsync);
+        Assert.Equal(expected.ClosureChangedSync, actual.ClosureChangedSync);
     }
 
     private static string Fingerprint(ComparisonSnapshot snapshot)
@@ -127,6 +148,40 @@ public sealed class MySqlProviderComparisonTests(MySqlFixture fixture, ITestOutp
             .SingleAsync();
 
         return new ComparisonSnapshot(grouped, filtered, included, topScores, matchingBlogCount, changedScore);
+    }
+
+    private async Task<ContainsQuerySnapshot> RunInlineCollectionQueries(string prefix, ProviderKind provider)
+    {
+        var database = prefix + Guid.NewGuid().ToString("N");
+        var connectionString = fixture.ConnectionStringFor(database) + ";AllowPublicKeyRetrieval=true";
+        await using var context = CreateContext(connectionString, provider);
+        await context.Database.EnsureDeletedAsync();
+        await context.Database.EnsureCreatedAsync();
+        await Seed(context);
+
+        var inlineQuery = context.Blogs
+            .Where(blog => new[] { "blog-001", "blog-007" }.Contains(blog.Name))
+            .OrderBy(blog => blog.Id)
+            .Select(blog => blog.Id);
+        var inlineAsync = await inlineQuery.ToListAsync();
+        var inlineSync = inlineQuery.ToList();
+
+        var id = "blog-007";
+        var closureMixQuery = context.Blogs
+            .Where(blog => new[] { "blog-001", id }.Contains(blog.Name))
+            .OrderBy(blog => blog.Id)
+            .Select(blog => blog.Id);
+        var closureMixAsync = await closureMixQuery.ToListAsync();
+        var closureMixSync = closureMixQuery.ToList();
+        id = "blog-003";
+        var closureChangedQuery = context.Blogs
+            .Where(blog => new[] { "blog-001", id }.Contains(blog.Name))
+            .OrderBy(blog => blog.Id)
+            .Select(blog => blog.Id);
+        var closureChangedAsync = await closureChangedQuery.ToListAsync();
+        var closureChangedSync = closureChangedQuery.ToList();
+
+        return new ContainsQuerySnapshot(inlineAsync, inlineSync, closureMixAsync, closureMixSync, closureChangedAsync, closureChangedSync);
     }
 
     private async Task<TimeSpan> Measure(int iterations, ProviderKind provider)
@@ -237,6 +292,14 @@ public sealed class MySqlProviderComparisonTests(MySqlFixture fixture, ITestOutp
         IReadOnlyList<PostSummary> TopScores,
         int MatchingBlogCount,
         int ChangedScore);
+
+    private sealed record ContainsQuerySnapshot(
+        IReadOnlyList<int> InlineAsync,
+        IReadOnlyList<int> InlineSync,
+        IReadOnlyList<int> ClosureMixAsync,
+        IReadOnlyList<int> ClosureMixSync,
+        IReadOnlyList<int> ClosureChangedAsync,
+        IReadOnlyList<int> ClosureChangedSync);
 
     private sealed record BlogSummary(int Id, string Name, int PostCount, int ScoreTotal);
 

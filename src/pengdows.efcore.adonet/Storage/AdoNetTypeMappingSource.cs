@@ -1,4 +1,6 @@
 using System.Data;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -34,28 +36,40 @@ internal class AdoNetTypeMappingSource : RelationalTypeMappingSource
 
             var mapping = CreateMapping(clrType, storeType, sql);
             _clrTypeMappings[clrType] = mapping;
-            _storeTypeMappings.TryAdd(storeType, mapping);
+        }
 
-            // Also by base name, so DECIMAL(10,4) finds the DECIMAL(18,2) mapping.
-            if (storeType.IndexOf('(') is > 0 and var parenthesis)
-            {
-                _storeTypeMappings.TryAdd(storeType[..parenthesis].TrimEnd(), mapping);
-            }
+        foreach (var (clrType, mapping) in _clrTypeMappings)
+        {
+            var storeType = mapping.StoreType;
+            var baseName = storeType.IndexOf('(') is > 0 and var parenthesis
+                ? storeType[..parenthesis].TrimEnd()
+                : storeType;
+            var defaultType = typeMappings.GetClrTypes(baseName).FirstOrDefault();
+            var defaultMapping = defaultType != null && _clrTypeMappings.TryGetValue(defaultType, out var preferred)
+                ? preferred
+                : mapping;
+            _storeTypeMappings.TryAdd(storeType, defaultMapping);
+            _storeTypeMappings.TryAdd(baseName, defaultMapping);
         }
     }
 
     protected virtual RelationalTypeMapping CreateMapping(Type clrType, string storeType, ISqlDialect sql)
-        => clrType switch
+    {
+        var mapping = clrType switch
         {
             _ when clrType == typeof(bool) => new AdoNetBoolTypeMapping(storeType, sql.TrueLiteral, sql.FalseLiteral),
             _ when clrType == typeof(byte) => new AdoNetByteTypeMapping(storeType, _typeMappings),
+            _ when clrType == typeof(char) => new CharTypeMapping(storeType),
             _ when clrType == typeof(sbyte) => new AdoNetSByteTypeMapping(storeType, _typeMappings),
             _ when clrType == typeof(short) => new AdoNetShortTypeMapping(storeType, _typeMappings),
+            _ when clrType == typeof(ushort) => new UShortTypeMapping(storeType),
+            _ when clrType == typeof(uint) => new UIntTypeMapping(storeType),
             _ when clrType == typeof(int) => new AdoNetIntTypeMapping(storeType, _typeMappings),
             _ when clrType == typeof(long) => new AdoNetLongTypeMapping(storeType, _typeMappings),
             _ when clrType == typeof(ulong) => new AdoNetULongTypeMapping(storeType, _typeMappings),
             _ when clrType == typeof(float) => new AdoNetFloatTypeMapping(storeType, _typeMappings),
             _ when clrType == typeof(double) => new AdoNetDoubleTypeMapping(storeType, _typeMappings),
+            _ when clrType == typeof(Half) => AdoNetHalfTypeMapping.Create(storeType),
             _ when clrType == typeof(decimal) => DecimalMapping(storeType),
             _ when clrType == typeof(string) => new AdoNetStringTypeMapping(storeType, sql, _typeMappings),
             // DateTime2 means "no offset" everywhere; some drivers read DbType.DateTime as a time with a zone.
@@ -68,6 +82,13 @@ internal class AdoNetTypeMappingSource : RelationalTypeMappingSource
             _ when clrType == typeof(byte[]) => new AdoNetByteArrayTypeMapping(storeType, _typeMappings),
             _ => throw new NotSupportedException($"No mapping for CLR type '{clrType}'.")
         };
+
+        // Pass the JSON reader/writer as mapping parameters before wrapping the mapping in provider converters. EF composes
+        // enum-to-underlying converters later; doing it in that order preserves the provider's JSON representation.
+        return _typeMappings.GetJsonValueReaderWriter(clrType) is { } jsonValueReaderWriter
+            ? mapping.Clone(jsonValueReaderWriter: jsonValueReaderWriter)
+            : mapping;
+    }
 
     // The dialect's default store type, e.g. DECIMAL(18,2), carries the precision and scale parameters bind with.
     private RelationalTypeMapping DecimalMapping(string storeType)
@@ -105,6 +126,25 @@ internal class AdoNetTypeMappingSource : RelationalTypeMappingSource
             return null;
         }
 
+        // A JSON primitive collection must use the dialect's element JSON representation when it has one. EF's generic
+        // collection converter otherwise creates its element mapping from the core reader/writer source, which loses
+        // provider formats such as SQLite's space-separated DateTime strings and hexadecimal byte arrays.
+        var jsonProviderElementType = providerType == null
+            ? null
+            : TryGetCollectionElementType(providerType);
+        var jsonElementType = jsonProviderElementType ?? TryGetCollectionElementType(modelType);
+        if (jsonElementType is { } jsonElementClr
+            && _typeMappings.GetJsonValueReaderWriter(Nullable.GetUnderlyingType(jsonElementClr) ?? jsonElementClr) is { } jsonReaderWriter
+            && (elementMapping ?? FindMapping(Nullable.GetUnderlyingType(jsonElementClr) ?? jsonElementClr)) is { } jsonElementMapping)
+        {
+            elementMapping = jsonElementMapping.WithComposedConverter(
+                null,
+                elementMapping?.Comparer,
+                elementMapping?.KeyComparer,
+                elementMapping?.ElementTypeMapping,
+                jsonValueReaderWriter: jsonReaderWriter);
+        }
+
         // EF asks without an element mapping when the element has no store type of its own; the collection's store type names it
         // (a collection of ranges, for one, names its range element), so the element is mapped under that store type.
         if (elementMapping is null
@@ -132,12 +172,27 @@ internal class AdoNetTypeMappingSource : RelationalTypeMappingSource
 
     protected override RelationalTypeMapping? FindMapping(in RelationalTypeMappingInfo mappingInfo)
     {
+        var requestedClrType = mappingInfo.ClrType;
         // byte[] is both a scalar CLR type and EF's primitive collection of bytes. The element mapping marks the latter;
         // let FindCollectionMapping build its JSON collection mapping instead of allowing the scalar BLOB mapping to win.
-        if (mappingInfo.ClrType == typeof(byte[]) && mappingInfo.ElementTypeMapping != null)
+        if (requestedClrType == typeof(byte[]) && mappingInfo.ElementTypeMapping != null)
         {
             return null;
         }
+
+        var jsonClrType = requestedClrType;
+        var jsonReaderWriter = mappingInfo.JsonValueReaderWriter
+            ?? (jsonClrType == null ? null : _typeMappings.GetJsonValueReaderWriter(jsonClrType));
+        if (requestedClrType != null
+            && jsonReaderWriter != null
+            && _clrTypeMappings.TryGetValue(requestedClrType, out var dialectMapping))
+        {
+            return dialectMapping.WithTypeMappingInfo(mappingInfo).Clone(jsonValueReaderWriter: jsonReaderWriter);
+        }
+
+        var effectiveMappingInfo = jsonReaderWriter == null
+            ? mappingInfo
+            : mappingInfo with { JsonValueReaderWriter = jsonReaderWriter };
 
         // Precompiled queries reconstruct a parameterized primitive collection with its JSON store type but without the
         // element mapping that was present during normal translation. Recreate the collection mapping before the named-store
@@ -176,10 +231,12 @@ internal class AdoNetTypeMappingSource : RelationalTypeMappingSource
                 .WithTypeMappingInfo(mappingInfo);
         }
 
-        mapping ??= base.FindMapping(mappingInfo);
+        mapping ??= base.FindMapping(effectiveMappingInfo);
         if (mapping != null)
         {
-            return mapping;
+            return jsonReaderWriter == null || mapping.JsonValueReaderWriter == jsonReaderWriter
+                ? mapping
+                : mapping.Clone(jsonValueReaderWriter: jsonReaderWriter);
         }
 
         // A row version the model leaves the store type of, and no plugin maps: the dialect's, which the database sets on
@@ -261,6 +318,37 @@ internal class AdoNetTypeMappingSource : RelationalTypeMappingSource
         }
 
         return null;
+    }
+
+    public override RelationalTypeMapping? FindMapping(IElementType elementType)
+    {
+        var mapping = base.FindMapping(elementType) as RelationalTypeMapping;
+        var providerType = elementType.GetValueConverter()?.ProviderClrType ?? elementType.ClrType;
+        return mapping != null && _typeMappings.GetJsonValueReaderWriter(providerType) is { } jsonReaderWriter
+            ? (RelationalTypeMapping)mapping.Clone(jsonValueReaderWriter: jsonReaderWriter)
+            : mapping;
+    }
+
+    public override RelationalTypeMapping? FindMapping(IProperty property)
+    {
+        var mapping = base.FindMapping(property);
+        var providerType = property.GetValueConverter()?.ProviderClrType ?? property.GetProviderClrType();
+        var jsonReaderWriter = _typeMappings.GetJsonValueReaderWriter(typeof(byte[]));
+        var entityType = property.DeclaringType as IReadOnlyEntityType;
+        if (mapping != null && providerType == typeof(byte[]) && entityType?.GetContainerColumnName() != null && jsonReaderWriter != null)
+        {
+            return (RelationalTypeMapping)mapping.Clone(jsonValueReaderWriter: jsonReaderWriter);
+        }
+
+        return mapping as RelationalTypeMapping;
+    }
+
+    public override RelationalTypeMapping? FindMapping(Type type)
+    {
+        var mapping = base.FindMapping(type);
+        return mapping != null && _typeMappings.GetJsonValueReaderWriter(type) is { } jsonReaderWriter
+            ? mapping.Clone(jsonValueReaderWriter: jsonReaderWriter)
+            : mapping;
     }
 
     private static Type? TryGetCollectionElementType(Type type)

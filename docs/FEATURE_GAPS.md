@@ -102,9 +102,16 @@ pass would not meet the repo's test-first rules.
   Bulk update and delete have no native driver tool in any provider here, so they stay SQL; `BulkDelete` isn't implemented
   (matrix M11).
 
-## MySQL status, measured 2026-11-01
+## MySQL status, measured 2026-12-05
 
-- **Full MySQL specification run (after `5f909ff`):** 29,890 passed, 0 failed, 444 skipped of 30,334. Every skip is an attributed `[SKIP:…]` reason in the overrides. This covers the MySQL side of M2, M5, M6, M9, M10, M12 and M14: none has a failing MySQL case.
+- **Full MySQL specification run:** 29,923 passed, 0 failed, 425 skipped of 30,348. The exact skip reasons are listed in `specification-results/mysql-skip-audit-2026-12-05.tsv`.
+- **JSON equality:** MySQL and MariaDB now pass nested complex and owned JSON equality checks, including JSON null; see the updated MySQL and MariaDB specification overrides and the current full-run ledger.
 - **M13, spatial:** `Covers` and `CoveredBy` are now standard predicates (`ST_Covers`, `ST_CoveredBy`) in the core's spatial table. MySQL and SQL Server decline them, with attributed skips. `Relate` on MySQL is an attributed skip for MySQL's missing `ST_Relate`; `Boundary` and `PointOnSurface` pass on MySQL.
 - **Server-version gating:** built and tested. `MySqlServerFeatures` turns each MySQL and MariaDB feature on or off from the detected version (`MySqlServerVersionTests`, 30 of 30 pass). SingleStore is detected separately, by its handshake and version comment.
 - **Not MySQL, still open:** the other providers' full runs haven't been repeated since these changes, and PostgreSQL's M3 is still undecided.
+
+## MySQL real-server verification, measured 2026-12-05
+
+- The MySQL/MariaDB provider test project passed **729, failed 0, skipped 3 of 732** against its Testcontainers fixtures. All three skips are the unsupported cross-schema history-table scenario on schema-less MySQL/MariaDB.
+- The latest recorded EF Core 10 runs passed on **MySQL 8.4: 29,923 passed, 0 failed, 425 skipped of 30,348**, and **MariaDB 11.4: 29,070 passed, 0 failed, 1,273 skipped of 30,343**.
+- Commands and durations are recorded in [`mysql-mariadb-final.tsv`](specification-results/mysql-mariadb-final.tsv).

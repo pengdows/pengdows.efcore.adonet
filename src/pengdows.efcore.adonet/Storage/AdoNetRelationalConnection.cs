@@ -21,6 +21,7 @@ internal class AdoNetRelationalConnection : RelationalConnection
     private readonly IReadOnlySet<IsolationLevel> _supportedIsolationLevels;
     private readonly string? _sessionSetup;
     private readonly IReadOnlyDictionary<string, string> _connectionOptions;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DbConnection, object> Initialized = new();
 
     // Each connection's session: the setup its latest context asked for, and whether that setup has run in the current open.
     // Contexts can share one connection; the setup is the latest context's, and the connection's events are subscribed once.
@@ -155,6 +156,7 @@ internal class AdoNetRelationalConnection : RelationalConnection
         get
         {
             var connection = base.DbConnection;
+            _extension.Dialect.ConfigureConnection(connection, CommandTimeout);
             if ((_connectionOptions.Count > 0) && !Optioned.TryGetValue(connection, out _))
             {
                 AddOptions(connection);
@@ -165,9 +167,21 @@ internal class AdoNetRelationalConnection : RelationalConnection
                 Watch(connection, _sessionSetup, CurrentTransaction?.GetDbTransaction());
             }
 
+            if (connection.State == ConnectionState.Open)
+            {
+                _ = Initialized.GetValue(connection, _ => Initialize(connection));
+            }
+
             return connection;
         }
         set => base.DbConnection = value;
+    }
+
+    private object Initialize(DbConnection connection)
+    {
+        _extension.Dialect.InitializeConnection(connection, CommandTimeout);
+
+        return new object();
     }
 
     public override bool Open(bool errorsExpected = false)

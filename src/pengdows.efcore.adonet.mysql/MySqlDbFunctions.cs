@@ -101,6 +101,49 @@ internal sealed class MySqlDbFunctionsTranslatorPlugin(
         [new MySqlDbFunctionsTranslator(sqlExpressionFactory, typeMappingSource, dialect.Functions)];
 }
 
+internal sealed class MySqlStringElementTranslatorPlugin(
+    ISqlExpressionFactory sqlExpressionFactory,
+    IRelationalTypeMappingSource typeMappingSource) : IMethodCallTranslatorPlugin
+{
+    public IEnumerable<IMethodCallTranslator> Translators { get; } =
+        [new MySqlStringElementTranslator(sqlExpressionFactory, typeMappingSource)];
+}
+
+internal sealed class MySqlStringElementTranslator(
+    ISqlExpressionFactory sqlExpressionFactory,
+    IRelationalTypeMappingSource typeMappingSource) : IMethodCallTranslator
+{
+    public SqlExpression? Translate(
+        SqlExpression? instance,
+        MethodInfo method,
+        IReadOnlyList<SqlExpression> arguments,
+        IDiagnosticsLogger<DbLoggerCategory.Query> logger)
+    {
+        if (method.DeclaringType != typeof(Enumerable)
+            || method.GetGenericArguments() is not [var elementType]
+            || elementType != typeof(char)
+            || arguments is not [var source]
+            || source.Type != typeof(string))
+        {
+            return null;
+        }
+
+        var function = method.Name switch
+        {
+            nameof(Enumerable.FirstOrDefault) => "LEFT({0}, 1)",
+            nameof(Enumerable.LastOrDefault) => "RIGHT({0}, 1)",
+            _ => null
+        };
+        if (function is null)
+        {
+            return null;
+        }
+
+        var mapping = typeMappingSource.FindMapping(typeof(char));
+        return sqlExpressionFactory.Call(function, [source], typeof(char), mapping);
+    }
+}
+
 /// <summary>
 ///     <see cref="MySqlDbFunctionsExtensions" />, which MariaDB shares. CONVERT_TZ and UNHEX are null for a zone or text they
 ///     can't read, so their nullability is not only their arguments'. Behaviour reference (not copied):

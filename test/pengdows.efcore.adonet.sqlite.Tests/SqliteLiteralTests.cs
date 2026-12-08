@@ -1,3 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+
 namespace pengdows.efcore.adonet.sqlite.Tests;
 
 /// <summary>Constants are written as the text or blob Microsoft.Data.Sqlite binds for the same value.</summary>
@@ -21,6 +25,15 @@ public class SqliteLiteralTests
     [MemberData(nameof(Literals))]
     public void Writes_values_as_the_driver_binds_them(object value, string literal)
         => Assert.Equal(literal, SqliteDialect.Instance.TypeMappings.FormatLiteral(value, "", "unused"));
+
+    [Fact]
+    public void String_literals_escape_single_quotes()
+    {
+        using var context = new DbContext(new DbContextOptionsBuilder().UseAdoNetSqlite("Data Source=:memory:").Options);
+        var mapping = context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(string))!;
+
+        Assert.Equal("'O''Brien'", mapping.GenerateSqlLiteral("O'Brien"));
+    }
 }
 
 /// <summary>

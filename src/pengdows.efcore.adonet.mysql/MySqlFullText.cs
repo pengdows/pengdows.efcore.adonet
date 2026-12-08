@@ -212,6 +212,15 @@ internal sealed partial class MySqlAnnotationProvider(RelationalAnnotationProvid
             yield return new Annotation(MySqlModelOptionsExtensions.CharSetAnnotation, charSet);
         }
 
+        // Older Pomelo models stored a column collation under MySql:Collation before EF's relational collation annotation
+        // existed. Preserve it when building the relational model so migrations and scaffolding see the configured value.
+        if (designTime
+            && column.Collation is null
+            && column.PropertyMappings.Select(m => m.Property.GetMySqlLegacyCollation()).FirstOrDefault(c => c is not null) is { } legacyCollation)
+        {
+            yield return new Annotation(RelationalAnnotationNames.Collation, legacyCollation);
+        }
+
         // Design time only: the read-optimized model keeps no collation.
         if (designTime && (column.Collation == null) && IsText(column) && (Entity(column.Table) is { } entityType)
             && (MySqlDelegation.EntityCollation(entityType, DelegationModes.ApplyToColumns) is { } inheritedCollation))

@@ -27,6 +27,9 @@ public abstract class SchemaReader
     /// <summary>The schema, on a connection the caller opened and put in the dialect's session mode.</summary>
     public abstract DatabaseModel Read(DbConnection connection, DatabaseModelFactoryOptions options, ISqlDialect sql);
 
+    internal virtual DatabaseModel ReadWithLogger(DbConnection connection, DatabaseModelFactoryOptions options, ISqlDialect sql, Microsoft.Extensions.Logging.ILogger? logger)
+        => Read(connection, options, sql);
+
     /// <summary>A foreign key's delete rule as EF's referential action; null for one it doesn't know.</summary>
     protected virtual ReferentialAction? DeleteAction(string? rule)
         => rule?.ToUpperInvariant() switch

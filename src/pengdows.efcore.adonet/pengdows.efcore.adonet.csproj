@@ -11,5 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="pengdows.efcore.adonet.Tests" />
     <InternalsVisibleTo Include="pengdows.efcore.adonet.Specification.Tests" />
+    <InternalsVisibleTo Include="pengdows.efcore.adonet.duckdb" />
+    <InternalsVisibleTo Include="pengdows.efcore.adonet.sqlite" />
 </ItemGroup>
 </Project>

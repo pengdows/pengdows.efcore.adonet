@@ -24,6 +24,9 @@
     <PackageReference Include="coverlet.collector" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="..\..\docs\upstream-tests\TESTS.tsv" Link="upstream-tests\TESTS.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\upstream-tests\mysql-pomelo-coverage.tsv" Link="upstream-tests\mysql-pomelo-coverage.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\upstream-tests\mysql-pomelo-test-plan.tsv" Link="upstream-tests\mysql-pomelo-test-plan.tsv" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

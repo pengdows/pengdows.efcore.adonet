@@ -3,6 +3,9 @@ override pengdows.efcore.adonet.sqlite.LegacySqliteDialect.Name.get -> string!
 override pengdows.efcore.adonet.sqlite.LegacySqliteDialect.Sql.get -> pengdows.efcore.adonet.ISqlDialect!
 override pengdows.efcore.adonet.sqlite.SqliteDialect.Capabilities.get -> pengdows.efcore.adonet.IDatabaseCapabilities!
 override pengdows.efcore.adonet.sqlite.SqliteDialect.ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+override pengdows.efcore.adonet.sqlite.SqliteDialect.InitializeConnection(System.Data.Common.DbConnection! connection) -> void
+override pengdows.efcore.adonet.sqlite.SqliteDialect.InitializeConnection(System.Data.Common.DbConnection! connection, int? commandTimeout) -> void
+override pengdows.efcore.adonet.sqlite.SqliteDialect.ConfigureConnection(System.Data.Common.DbConnection! connection, int? commandTimeout) -> void
 override pengdows.efcore.adonet.sqlite.SqliteDialect.Name.get -> string!
 override pengdows.efcore.adonet.sqlite.SqliteDialect.Sql.get -> pengdows.efcore.adonet.ISqlDialect!
 override pengdows.efcore.adonet.sqlite.SqliteDialect.TypeMappings.get -> pengdows.efcore.adonet.ITypeMappingDialect!
@@ -10,6 +13,31 @@ pengdows.efcore.adonet.sqlite.LegacySqliteDialect
 pengdows.efcore.adonet.sqlite.SqliteDbContextOptionsBuilderExtensions
 pengdows.efcore.adonet.sqlite.SqliteDialect
 pengdows.efcore.adonet.sqlite.SqliteDialect.SqliteDialect() -> void
+Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId
+Microsoft.EntityFrameworkCore.Diagnostics.ConflictingValueGenerationStrategiesEventData
+Microsoft.EntityFrameworkCore.Diagnostics.ConflictingValueGenerationStrategiesEventData.ConflictingValueGenerationStrategiesEventData(Microsoft.EntityFrameworkCore.Diagnostics.EventDefinitionBase! eventDefinition, System.Func<Microsoft.EntityFrameworkCore.Diagnostics.EventDefinitionBase!, Microsoft.EntityFrameworkCore.Diagnostics.EventData!, string!>! messageGenerator, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy sqliteValueGenerationStrategy, string! otherValueGenerationStrategy, Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> void
+Microsoft.EntityFrameworkCore.Diagnostics.ConflictingValueGenerationStrategiesEventData.OtherValueGenerationStrategy.get -> string!
+Microsoft.EntityFrameworkCore.Diagnostics.ConflictingValueGenerationStrategiesEventData.Property.get -> Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty!
+Microsoft.EntityFrameworkCore.Diagnostics.ConflictingValueGenerationStrategiesEventData.SqliteValueGenerationStrategy.get -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.ColumnFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.CompositeKeyWithValueGeneration -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.ConflictingValueGenerationStrategiesWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.FormatWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.ForeignKeyFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.ForeignKeyPrincipalColumnMissingWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.ForeignKeyReferencesMissingTableWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.IndexFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.InferringTypes -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.MissingTableWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.OutOfRangeWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.PrimaryKeyFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.SchemaConfiguredWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.SchemasNotSupportedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.SequenceConfiguredWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.TableFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.TableRebuildPendingWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.UnexpectedConnectionTypeWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.SqliteEventId.UniqueConstraintFound -> Microsoft.Extensions.Logging.EventId
 static pengdows.efcore.adonet.sqlite.SqliteDbContextOptionsBuilderExtensions.RegisterDialect() -> void
 static pengdows.efcore.adonet.sqlite.SqliteDbContextOptionsBuilderExtensions.UseAdoNetSqlite(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
 static pengdows.efcore.adonet.sqlite.SqliteDbContextOptionsBuilderExtensions.UseAdoNetSqlite(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
@@ -32,19 +60,6 @@ static pengdows.efcore.adonet.sqlite.SqliteDbFunctionsExtensions.Unhex(this Micr
 static pengdows.efcore.adonet.sqlite.SqliteDbFunctionsExtensions.Substr(this Microsoft.EntityFrameworkCore.DbFunctions! _, byte[]! bytes, int startIndex) -> byte[]!
 static pengdows.efcore.adonet.sqlite.SqliteDbFunctionsExtensions.Substr(this Microsoft.EntityFrameworkCore.DbFunctions! _, byte[]! bytes, int startIndex, int length) -> byte[]!
 pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder! tableBuilder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseSqlReturningClause<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<TEntity!>! tableBuilder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<TEntity!>!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder! tableBuilder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseSqlReturningClause<TOwnerEntity, TDependentEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder<TOwnerEntity!, TDependentEntity!>! tableBuilder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder<TOwnerEntity!, TDependentEntity!>!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.IsSqlReturningClauseUsed(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> bool
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseAutoincrement(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseAutoincrement<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.IsSqlite(this Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade! database) -> bool
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.HasSrid(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, int srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.HasSrid<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, int srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.GetSrid(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> int?
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder! tableBuilder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder!
-static pengdows.efcore.adonet.sqlite.SqliteModelOptionsExtensions.UseSqlReturningClause<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder<TEntity!>! tableBuilder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder<TEntity!>!
 static pengdows.efcore.adonet.sqlite.SqliteDbContextOptionsBuilderExtensions.UseAdoNetSqlite(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
 static pengdows.efcore.adonet.sqlite.SqliteDbContextOptionsBuilderExtensions.UseAdoNetSqlite<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
 Microsoft.EntityFrameworkCore.SqliteDbContextOptionsBuilderExtensions
@@ -62,7 +77,37 @@ Microsoft.Extensions.DependencyInjection.SqliteServiceCollectionExtensions
 static Microsoft.Extensions.DependencyInjection.SqliteServiceCollectionExtensions.AddEntityFrameworkSqlite(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Microsoft.EntityFrameworkCore.SqliteDatabaseFacadeExtensions
 static Microsoft.EntityFrameworkCore.SqliteDatabaseFacadeExtensions.IsSqlite(this Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade! database) -> bool
-static Microsoft.Extensions.DependencyInjection.SqliteServiceCollectionExtensions.AddSqlite<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, string? connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? sqliteOptionsAction = null, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>? optionsAction = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.IsSqlReturningClauseUsed(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> bool
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.IsSqlReturningClauseUsed(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> bool
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, bool? value) -> void
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, bool? value, bool fromDataAnnotation = false) -> bool?
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.GetUseSqlReturningClauseConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.GetUseSqlReturningClauseConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, bool? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> void
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, bool? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject, bool fromDataAnnotation = false) -> bool?
+Microsoft.EntityFrameworkCore.SqliteEntityTypeBuilderExtensions
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeBuilderExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder! builder, bool? value, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder?
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeBuilderExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder! builder, bool? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder?
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeBuilderExtensions.CanUseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder! builder, bool? value, bool fromDataAnnotation = false) -> bool
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeBuilderExtensions.CanUseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionEntityTypeBuilder! builder, bool? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject, bool fromDataAnnotation = false) -> bool
+Microsoft.EntityFrameworkCore.Migrations.SqliteMigrationBuilderExtensions
+static Microsoft.EntityFrameworkCore.Migrations.SqliteMigrationBuilderExtensions.IsSqlite(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder) -> bool
+Microsoft.EntityFrameworkCore.SqliteTableExtensions
+static Microsoft.EntityFrameworkCore.SqliteTableExtensions.IsSqlReturningClauseUsed(this Microsoft.EntityFrameworkCore.Metadata.ITable! table) -> bool
+Microsoft.EntityFrameworkCore.SqliteEntityTypeMappingFragmentExtensions
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeMappingFragmentExtensions.GetUseSqlReturningClauseConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityTypeMappingFragment! fragment) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeMappingFragmentExtensions.IsSqlReturningClauseUsed(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityTypeMappingFragment! fragment) -> bool
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeMappingFragmentExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityTypeMappingFragment! fragment, bool? value) -> void
+static Microsoft.EntityFrameworkCore.SqliteEntityTypeMappingFragmentExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityTypeMappingFragment! fragment, bool? value, bool fromDataAnnotation = false) -> bool?
+Microsoft.EntityFrameworkCore.SqliteTableBuilderExtensions
+static Microsoft.EntityFrameworkCore.SqliteTableBuilderExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder! builder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder!
+static Microsoft.EntityFrameworkCore.SqliteTableBuilderExtensions.UseSqlReturningClause<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<TEntity!>! builder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.TableBuilder<TEntity!>!
+static Microsoft.EntityFrameworkCore.SqliteTableBuilderExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder! builder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder!
+static Microsoft.EntityFrameworkCore.SqliteTableBuilderExtensions.UseSqlReturningClause<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder<TEntity!>! builder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.SplitTableBuilder<TEntity!>!
+static Microsoft.EntityFrameworkCore.SqliteTableBuilderExtensions.UseSqlReturningClause(this Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder! builder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder!
+static Microsoft.EntityFrameworkCore.SqliteTableBuilderExtensions.UseSqlReturningClause<TOwner, TDependent>(this Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder<TOwner!, TDependent!>! builder, bool useSqlReturningClause = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationTableBuilder<TOwner!, TDependent!>!
+static Microsoft.Extensions.DependencyInjection.SqliteServiceCollectionExtensions.AddSqlite<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, string? connectionString, System.Action<Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!>? sqliteOptionsAction = null, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>? optionsAction = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Microsoft.EntityFrameworkCore.Infrastructure.SpatialiteLoader
 static Microsoft.EntityFrameworkCore.Infrastructure.SpatialiteLoader.Load(System.Data.Common.DbConnection! connection) -> void
 static Microsoft.EntityFrameworkCore.Infrastructure.SpatialiteLoader.TryLoad(System.Data.Common.DbConnection! connection) -> bool
@@ -70,9 +115,84 @@ Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy
 Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy.Autoincrement = 1 -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy
 Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy.None = 0 -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy
 Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions
+static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.HasSrid(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! builder, int srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.HasSrid<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! builder, int srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
 Microsoft.EntityFrameworkCore.SqlitePropertyExtensions
 const Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.ValueGenerationStrategyAnnotation = "Sqlite:ValueGenerationStrategy" -> string!
 static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.UseAutoincrement(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.UseAutoincrement<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
+static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.UseAutoincrement(this Microsoft.EntityFrameworkCore.Metadata.Builders.ColumnBuilder! columnBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ColumnBuilder!
+static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.HasValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionPropertyBuilder! propertyBuilder, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? strategy, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionPropertyBuilder?
+static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.CanSetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionPropertyBuilder! propertyBuilder, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? strategy, bool fromDataAnnotation = false) -> bool
+static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.HasSrid(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionPropertyBuilder! propertyBuilder, int? srid, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionPropertyBuilder?
+static Microsoft.EntityFrameworkCore.SqlitePropertyBuilderExtensions.CanSetSrid(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionPropertyBuilder! propertyBuilder, int? srid, bool fromDataAnnotation = false) -> bool
+Microsoft.EntityFrameworkCore.SqliteComplexTypePropertyBuilderExtensions
+static Microsoft.EntityFrameworkCore.SqliteComplexTypePropertyBuilderExtensions.HasSrid(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder! builder, int srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder!
+static Microsoft.EntityFrameworkCore.SqliteComplexTypePropertyBuilderExtensions.HasSrid<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>! builder, int srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>!
+static Microsoft.EntityFrameworkCore.SqliteComplexTypePropertyBuilderExtensions.UseAutoincrement(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder! builder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder!
+static Microsoft.EntityFrameworkCore.SqliteComplexTypePropertyBuilderExtensions.UseAutoincrement<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>! builder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>!
 static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetDefaultValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyRelationalPropertyOverrides! overrides) -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> void
 static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? value) -> void
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? value, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableRelationalPropertyOverrides! overrides, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? value) -> void
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionRelationalPropertyOverrides! overrides, Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy? value, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.SqliteValueGenerationStrategy?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionRelationalPropertyOverrides! overrides) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetSrid(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> int?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetSrid(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, int? srid) -> void
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.SetSrid(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, int? srid, bool fromDataAnnotation = false) -> int?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetSridConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static Microsoft.EntityFrameworkCore.SqlitePropertyExtensions.GetSrid(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> int?
+
+pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> System.DateTime
+override pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, System.DateTime value) -> void
+pengdows.efcore.adonet.sqlite.SqliteJsonDecimalReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteJsonDecimalReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteJsonDecimalReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteJsonDecimalReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteJsonDecimalReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> decimal
+override pengdows.efcore.adonet.sqlite.SqliteJsonDecimalReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, decimal value) -> void
+pengdows.efcore.adonet.sqlite.SqliteUInt64JsonValueReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteUInt64JsonValueReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteUInt64JsonValueReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteUInt64JsonValueReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteUInt64JsonValueReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> ulong
+override pengdows.efcore.adonet.sqlite.SqliteUInt64JsonValueReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, ulong value) -> void
+pengdows.efcore.adonet.sqlite.SqliteUInt64EnumJsonValueReaderWriter<TEnum>
+static pengdows.efcore.adonet.sqlite.SqliteUInt64EnumJsonValueReaderWriter<TEnum>.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteUInt64EnumJsonValueReaderWriter<TEnum>!
+override pengdows.efcore.adonet.sqlite.SqliteUInt64EnumJsonValueReaderWriter<TEnum>.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteUInt64EnumJsonValueReaderWriter<TEnum>.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> TEnum
+override pengdows.efcore.adonet.sqlite.SqliteUInt64EnumJsonValueReaderWriter<TEnum>.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, TEnum value) -> void
+
+pengdows.efcore.adonet.sqlite.SqliteJsonGuidReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteJsonGuidReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteJsonGuidReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteJsonGuidReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteJsonGuidReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> System.Guid
+override pengdows.efcore.adonet.sqlite.SqliteJsonGuidReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, System.Guid value) -> void
+pengdows.efcore.adonet.sqlite.SqliteJsonByteArrayReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteJsonByteArrayReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteJsonByteArrayReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteJsonByteArrayReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteJsonByteArrayReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> byte[]!
+override pengdows.efcore.adonet.sqlite.SqliteJsonByteArrayReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, byte[]! value) -> void
+pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeOffsetReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeOffsetReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeOffsetReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeOffsetReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeOffsetReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> System.DateTimeOffset
+override pengdows.efcore.adonet.sqlite.SqliteJsonDateTimeOffsetReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, System.DateTimeOffset value) -> void
+pengdows.efcore.adonet.sqlite.SqliteJsonTimeOnlyReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteJsonTimeOnlyReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteJsonTimeOnlyReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteJsonTimeOnlyReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteJsonTimeOnlyReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> System.TimeOnly
+override pengdows.efcore.adonet.sqlite.SqliteJsonTimeOnlyReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, System.TimeOnly value) -> void
+pengdows.efcore.adonet.sqlite.SqliteJsonHalfReaderWriter
+static pengdows.efcore.adonet.sqlite.SqliteJsonHalfReaderWriter.Instance.get -> pengdows.efcore.adonet.sqlite.SqliteJsonHalfReaderWriter!
+override pengdows.efcore.adonet.sqlite.SqliteJsonHalfReaderWriter.ConstructorExpression.get -> System.Linq.Expressions.Expression!
+override pengdows.efcore.adonet.sqlite.SqliteJsonHalfReaderWriter.FromJsonTyped(ref Microsoft.EntityFrameworkCore.Storage.Json.Utf8JsonReaderManager manager, object? existingObject = null) -> System.Half
+override pengdows.efcore.adonet.sqlite.SqliteJsonHalfReaderWriter.ToJsonTyped(System.Text.Json.Utf8JsonWriter! writer, System.Half value) -> void

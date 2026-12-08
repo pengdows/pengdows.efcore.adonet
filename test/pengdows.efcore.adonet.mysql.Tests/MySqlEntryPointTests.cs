@@ -15,10 +15,10 @@ public sealed class MySqlEntryPoints : AdoNetEntryPoints
     public override string ConnectionString => "Server=localhost";
 
     public override DbContextOptionsBuilder<BlogContext> UseConnectionString(DbContextOptionsBuilder<BlogContext> builder, string connectionString)
-        => builder.UseAdoNetMySql(connectionString);
+        => builder.UseAdoNetMySqlWithoutDetection(connectionString);
 
     public override DbContextOptionsBuilder UseConnectionString(DbContextOptionsBuilder builder, string connectionString)
-        => builder.UseAdoNetMySql(connectionString);
+        => builder.UseAdoNetMySqlWithoutDetection(connectionString);
 
     public override DbContextOptionsBuilder<BlogContext> UseConnection(
         DbContextOptionsBuilder<BlogContext> builder,

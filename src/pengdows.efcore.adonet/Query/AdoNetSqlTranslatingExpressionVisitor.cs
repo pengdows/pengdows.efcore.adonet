@@ -49,7 +49,7 @@ internal class AdoNetSqlTranslatingExpressionVisitor : RelationalSqlTranslatingE
 
     protected override Expression VisitMethodCall(MethodCallExpression methodCallExpression)
     {
-        if (_rowValues && TryTranslateTupleEquals(methodCallExpression) is { } rowComparison)
+        if (_rowValues && (TryTranslateTupleFunctions(methodCallExpression) ?? TryTranslateTupleEquals(methodCallExpression)) is { } rowComparison)
         {
             return rowComparison;
         }
@@ -88,6 +88,19 @@ internal class AdoNetSqlTranslatingExpressionVisitor : RelationalSqlTranslatingE
     // database doesn't have is left untranslated.
     protected override Expression VisitBinary(BinaryExpression binaryExpression)
     {
+        if (binaryExpression is { NodeType: ExpressionType.ExclusiveOr, Type: var xorType }
+            && (Nullable.GetUnderlyingType(xorType) ?? xorType) == typeof(bool)
+            && Visit(binaryExpression.Left) is SqlExpression boolLeft
+            && Visit(binaryExpression.Right) is SqlExpression boolRight)
+        {
+            return Dependencies.SqlExpressionFactory.MakeBinary(ExpressionType.NotEqual, boolLeft, boolRight, null)!;
+        }
+
+        if (TryTranslateDateTimeTimeSpanArithmetic(binaryExpression) is { } dateTimeArithmetic)
+        {
+            return dateTimeArithmetic;
+        }
+
         if ((binaryExpression.NodeType is ExpressionType.Add or ExpressionType.Subtract)
             && (Nullable.GetUnderlyingType(binaryExpression.Type) ?? binaryExpression.Type) == typeof(TimeSpan))
         {
@@ -143,6 +156,46 @@ internal class AdoNetSqlTranslatingExpressionVisitor : RelationalSqlTranslatingE
         }
 
         return base.VisitBinary(binaryExpression);
+    }
+
+    private SqlExpression? TryTranslateDateTimeTimeSpanArithmetic(BinaryExpression binaryExpression)
+    {
+        if ((binaryExpression.NodeType is not (ExpressionType.Add or ExpressionType.Subtract))
+            || ((Nullable.GetUnderlyingType(binaryExpression.Right.Type) ?? binaryExpression.Right.Type) != typeof(TimeSpan))
+            || !IsDateTime(binaryExpression.Left.Type))
+        {
+            return null;
+        }
+
+        var template = binaryExpression.NodeType == ExpressionType.Add
+            ? _functions.DateTimeAddTimeSpan
+            : _functions.DateTimeSubtractTimeSpan;
+        if (template == null)
+        {
+            return null;
+        }
+
+        if ((Visit(binaryExpression.Left) is not SqlExpression left)
+            || (Visit(binaryExpression.Right) is not SqlExpression right))
+        {
+            return null;
+        }
+
+        var timeSpanMapping = Dependencies.TypeMappingSource.FindMapping(typeof(TimeSpan));
+        var resultMapping = Dependencies.TypeMappingSource.FindMapping(binaryExpression.Type);
+        return Dependencies.SqlExpressionFactory.Call(
+            template,
+            [left, Dependencies.SqlExpressionFactory.ApplyTypeMapping(right, timeSpanMapping)!],
+            binaryExpression.Type,
+            resultMapping);
+    }
+
+    private bool IsDateTime(Type type)
+    {
+        var underlyingType = Nullable.GetUnderlyingType(type) ?? type;
+        return (underlyingType == typeof(DateTime))
+            || ((underlyingType == typeof(DateTimeOffset)) && (_functions.OffsetDateTime is not null))
+            || (underlyingType == typeof(TimeOnly));
     }
 
     protected override Expression VisitMember(MemberExpression memberExpression)
@@ -276,7 +329,26 @@ internal class AdoNetSqlTranslatingExpressionVisitor : RelationalSqlTranslatingE
             ? TryTranslateTupleComparison(instance, argument)
             : null;
 
-    private SqlExpression? TryTranslateTupleComparison(Expression instance, Expression argument)
+    private SqlExpression? TryTranslateTupleFunctions(MethodCallExpression call)
+    {
+        if (call.Arguments.Count != 3
+            || call.Method.ReturnType != typeof(bool)
+            || call.Method.DeclaringType?.Name != "DuckDbFunctionsExtensions"
+            || (call.Method.Name is not ("GreaterThan" or "LessThan" or "GreaterThanOrEqual" or "LessThanOrEqual")))
+        {
+            return null;
+        }
+
+        return TryTranslateTupleComparison(call.Arguments[1], call.Arguments[2], call.Method.Name switch
+        {
+            "GreaterThan" => ExpressionType.GreaterThan,
+            "LessThan" => ExpressionType.LessThan,
+            "GreaterThanOrEqual" => ExpressionType.GreaterThanOrEqual,
+            _ => ExpressionType.LessThanOrEqual
+        });
+    }
+
+    private SqlExpression? TryTranslateTupleComparison(Expression instance, Expression argument, ExpressionType comparison = ExpressionType.Equal)
     {
         if (!instance.Type.IsAssignableTo(typeof(System.Runtime.CompilerServices.ITuple))
             || (RowValueSqlExpression.Elements(instance) is not { } left)
@@ -301,7 +373,7 @@ internal class AdoNetSqlTranslatingExpressionVisitor : RelationalSqlTranslatingE
         }
 
         return new SqlBinaryExpression(
-            ExpressionType.Equal,
+            comparison,
             new RowValueSqlExpression(leftValues, instance.Type),
             new RowValueSqlExpression(rightValues, argument.Type),
             typeof(bool),

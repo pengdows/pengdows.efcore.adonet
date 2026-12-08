@@ -30,7 +30,7 @@ public class MySqlIdentityAttributeTests
     }
 
     private static StampContext Context()
-        => new(new DbContextOptionsBuilder<StampContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        => new(new DbContextOptionsBuilder<StampContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
 
     [Fact]
     public void An_identity_date_and_time_attribute_defaults_to_the_current_timestamp()

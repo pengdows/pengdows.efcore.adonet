@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
@@ -11,15 +12,61 @@ namespace pengdows.efcore.adonet.mysql;
 /// </summary>
 public static class MySqlDbContextOptionsBuilderExtensions
 {
+    /// <summary>Configures default CLR-to-MySQL store type mappings.</summary>
+    public static AdoNetDbContextOptionsBuilder DefaultDataTypeMappings(
+        this AdoNetDbContextOptionsBuilder optionsBuilder,
+        Func<MySqlDefaultDataTypeMappings, MySqlDefaultDataTypeMappings> configure)
+        => optionsBuilder.UseDialect(dialect => RequireMySql(dialect).WithDefaultDataTypeMappings(configure));
+
+    /// <summary>Configures handling of schema names in the EF model.</summary>
+    public static AdoNetDbContextOptionsBuilder SchemaBehavior(
+        this AdoNetDbContextOptionsBuilder optionsBuilder,
+        MySqlSchemaBehavior behavior,
+        Func<string, string, string>? translator = null)
+        => optionsBuilder.UseDialect(dialect => RequireMySql(dialect).WithSchemaBehavior(behavior, translator));
+
+    /// <summary>Enables translations for string methods that take a <see cref="StringComparison"/> argument.</summary>
+    public static AdoNetDbContextOptionsBuilder EnableStringComparisonTranslations(
+        this AdoNetDbContextOptionsBuilder optionsBuilder,
+        bool enable = true)
+        => optionsBuilder.UseDialect(dialect => RequireMySql(dialect).WithStringComparisonTranslations(enable));
+
+    /// <summary>Sets an automatic key/index string limit of 767 or 3072 bytes; null disables the convention.</summary>
+    public static AdoNetDbContextOptionsBuilder LimitKeyedOrIndexedStringColumnLength(
+        this AdoNetDbContextOptionsBuilder optionsBuilder,
+        int? maxKeyBytes = 3072)
+        => optionsBuilder.UseDialect(dialect => RequireMySql(dialect).WithKeyLengthLimit(maxKeyBytes));
+
+    private static MySqlDialect RequireMySql(IAdoNetDialect dialect)
+        => dialect as MySqlDialect
+            ?? throw new InvalidOperationException($"MySQL options cannot be applied to dialect '{dialect.Name}'.");
+
+    /// <summary>
+    ///     Detects the server's version and dialect (<see cref="MySqlDialect.AutoDetect(DbProviderFactory, string)" />) when the options
+    ///     are configured, so features the server lacks are refused at translation. It opens one connection per server and keeps
+    ///     the result for the life of the process; a failed detection is not kept, and its exception reaches the caller.
+    /// </summary>
     public static DbContextOptionsBuilder UseAdoNetMySql(
         this DbContextOptionsBuilder optionsBuilder,
         string connectionString,
         Action<AdoNetDbContextOptionsBuilder>? adoNetOptionsAction = null)
-        => optionsBuilder.UseAdoNet(
+    {
+        var dialect = DetectedDialect(connectionString);
+        return optionsBuilder.UseAdoNet(
             MySqlConnectorFactory.Instance,
             connectionString,
-            MySqlDialect.Instance,
-            AdoNetProviderOptions.Configure(MySqlDialect.Instance, adoNetOptionsAction));
+            dialect,
+            AdoNetProviderOptions.Configure(dialect, adoNetOptionsAction));
+    }
+
+    private static readonly ConcurrentDictionary<string, MySqlDialect> DetectedDialects = new(StringComparer.Ordinal);
+
+    // Detection needs the server, not the database: the context may be what creates the database named in the string.
+    private static MySqlDialect DetectedDialect(string connectionString)
+    {
+        var builder = new MySqlConnectionStringBuilder(connectionString) { Database = string.Empty };
+        return DetectedDialects.GetOrAdd(builder.ConnectionString, cs => MySqlDialect.AutoDetect(MySqlConnectorFactory.Instance, cs));
+    }
 
     /// <summary>
     ///     The same MySqlDialect dialect over any driver: <paramref name="providerFactory" /> supplies the connections, so a

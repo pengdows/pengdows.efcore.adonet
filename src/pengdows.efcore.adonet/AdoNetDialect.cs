@@ -6,6 +6,12 @@ namespace pengdows.efcore.adonet;
 /// <summary>Base for dialects: ANSI parts throughout, so a dialect overrides only what its database does differently.</summary>
 public abstract class AdoNetDialect : IAdoNetDialect
 {
+    public virtual void InitializeConnection(System.Data.Common.DbConnection connection) { }
+
+    public virtual void InitializeConnection(System.Data.Common.DbConnection connection, int? commandTimeout)
+        => InitializeConnection(connection);
+
+    public virtual void ConfigureConnection(System.Data.Common.DbConnection connection, int? commandTimeout) { }
     public static IAdoNetDialect Ansi { get; } = new AnsiDialect();
 
     public abstract string Name { get; }
@@ -38,6 +44,8 @@ internal sealed class AnsiDialect : AdoNetDialect
 /// <summary>ISO SQL; subclass and override what differs.</summary>
 public class AnsiSqlDialect : ISqlDialect
 {
+    public virtual string StartTransactionStatement => "START TRANSACTION";
+
     public static readonly AnsiSqlDialect Instance = new();
 
     public virtual System.Data.IsolationLevel DefaultTransactionIsolationLevel
@@ -69,10 +77,21 @@ public class AnsiSqlDialect : ISqlDialect
     public virtual bool RequiresQuoting(string identifier)
         => true;
     public virtual bool SupportsSchemas => true;
+    public virtual bool StringComparisonTranslationsEnabled => false;
+    public virtual string? StringComparisonTranslationsDisabledMessage => null;
+
+    public virtual SchemaMappingBehavior SchemaMappingBehavior
+        => SupportsSchemas ? SchemaMappingBehavior.Native : SchemaMappingBehavior.Ignore;
+
+    public virtual string TranslateSchemaName(string schema, string name)
+        => throw new NotSupportedException("This SQL dialect does not translate schema names.");
+
+    public virtual bool RejectsOrderingForConvertedValues => false;
     public virtual bool SupportsStoredProcedures => true;
     public virtual bool SupportsForeignKeyCycles => true;
     public virtual bool GeneratesCompositeKeyValues => true;
     public virtual bool SupportsOuterReferencesInDerivedTables => true;
+    public virtual bool CorrelatedDerivedTablesOutsideSetOperations => false;
     public virtual bool SupportsWindowFunctions => true;
     public virtual string ParameterMarker => "@";
     public virtual bool ParameterNameIncludesMarker => true;
@@ -121,6 +140,9 @@ public class AnsiTypeMappings : ITypeMappingDialect
 {
     public static readonly AnsiTypeMappings Instance = new();
 
+    public virtual Microsoft.EntityFrameworkCore.Storage.Json.JsonValueReaderWriter? GetJsonValueReaderWriter(Type clrType)
+        => null;
+
     private static readonly Dictionary<Type, string> StoreTypes = new()
     {
         [typeof(bool)] = "BOOLEAN",
@@ -167,7 +189,7 @@ public class AnsiTypeMappings : ITypeMappingDialect
     };
 
     // CLR types ISO SQL has no store type for: a dialect with a native one maps them, and the rest leave them to EF's converters.
-    private static readonly Type[] DialectStoreTypes = [typeof(sbyte), typeof(ulong)];
+    private static readonly Type[] DialectStoreTypes = [typeof(char), typeof(sbyte), typeof(ushort), typeof(uint), typeof(ulong), typeof(Half)];
 
     /// <summary>CLR types the provider maps; <see cref="ITypeMappingDialect.GetStoreType(System.Type)" /> supplies each one's store type.</summary>
     public static IReadOnlyCollection<Type> SupportedClrTypes
@@ -178,6 +200,15 @@ public class AnsiTypeMappings : ITypeMappingDialect
 
     public virtual int? StringParameterSize(bool unicode)
         => null;
+
+    public virtual System.Data.DbType? StringParameterDbType(bool unicode, bool fixedLength)
+        => (unicode, fixedLength) switch
+        {
+            (true, true) => System.Data.DbType.StringFixedLength,
+            (true, false) => System.Data.DbType.String,
+            (false, true) => System.Data.DbType.AnsiStringFixedLength,
+            (false, false) => System.Data.DbType.AnsiString
+        };
 
     public virtual string FormatLiteral(object value, string storeType, string literal)
         => value is TimeSpan span ? IntervalLiteral(span) : literal;

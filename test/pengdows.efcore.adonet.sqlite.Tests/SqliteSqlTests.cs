@@ -22,6 +22,56 @@ public class SqliteSqlTests
         return context.Blogs.Where(b => b.Name == name).OrderBy(b => b.Id).Skip(5).Take(10).ToQueryString();
     }
 
+    [Theory]
+    [InlineData("DateTimeOffset")]
+    [InlineData("TimeSpan")]
+    [InlineData("ulong")]
+    public void Order_by_converted_types_is_not_supported(string type)
+    {
+        using var context = new ConvertedOrderingContext(new DbContextOptionsBuilder<ConvertedOrderingContext>().UseAdoNetSqlite("Data Source=:memory:").Options);
+        var exception = Assert.Throws<NotSupportedException>(() => type switch
+        {
+            "DateTimeOffset" => _ = context.Rows.OrderBy(row => row.Offset).ToQueryString(),
+            "TimeSpan" => _ = context.Rows.OrderBy(row => row.Duration).ToQueryString(),
+            _ => _ = context.Rows.OrderBy(row => row.Count).ToQueryString()
+        });
+        Assert.Equal($"SQLite cannot order by expressions of type '{type}'.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("DateTimeOffset")]
+    [InlineData("TimeSpan")]
+    [InlineData("ulong")]
+    public void Then_by_converted_types_is_not_supported(string type)
+    {
+        using var context = new ConvertedOrderingContext(new DbContextOptionsBuilder<ConvertedOrderingContext>().UseAdoNetSqlite("Data Source=:memory:").Options);
+        var query = context.Rows.OrderBy(row => row.Id);
+        var exception = Assert.Throws<NotSupportedException>(() => type switch
+        {
+            "DateTimeOffset" => _ = query.ThenBy(row => row.Offset).ToQueryString(),
+            "TimeSpan" => _ = query.ThenBy(row => row.Duration).ToQueryString(),
+            _ => _ = query.ThenBy(row => row.Count).ToQueryString()
+        });
+        Assert.Equal($"SQLite cannot order by expressions of type '{type}'.", exception.Message);
+    }
+
+    private sealed class ConvertedOrderingRow
+    {
+        public int Id { get; set; }
+        public DateTimeOffset Offset { get; set; }
+        public TimeSpan Duration { get; set; }
+        public ulong Count { get; set; }
+    }
+
+    private sealed class ConvertedOrderingContext(DbContextOptions<ConvertedOrderingContext> options) : DbContext(options)
+    {
+        public DbSet<ConvertedOrderingRow> Rows => Set<ConvertedOrderingRow>();
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<ConvertedOrderingRow>();
+        }
+    }
+
     [Fact]
     public void Uses_limit_offset()
     {

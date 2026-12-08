@@ -52,6 +52,43 @@ public class MySqlUpsertTests
     }
 
     [Fact]
+    public async Task A_range_is_one_statement_with_a_value_tuple_per_entity()
+    {
+        var db = new FakeMySql();
+        await using var context = db.Context<BlogContext>(options => new BlogContext(options));
+        var blogs = new[]
+        {
+            new Blog { Id = 1, Name = "a", IsActive = true, Rating = 1, CreatedAt = new DateTime(2026, 1, 1), ExternalId = Guid.NewGuid() },
+            new Blog { Id = 2, Name = "b", IsActive = false, Rating = 2, CreatedAt = new DateTime(2026, 1, 2), ExternalId = Guid.NewGuid() },
+        };
+        db.Connection.NonQueryResults.Enqueue(2);
+
+        var result = await context.UpsertRangeAsync(blogs, ["Id"], cancellationToken: Ct);
+
+        var sql = db.Commands.Single();
+        Assert.Equal(2, result);
+        Assert.Equal(1, sql.Split("INSERT INTO").Length - 1);
+        Assert.Contains("), (", sql);
+        Assert.Equal(1, sql.Split("ON DUPLICATE KEY UPDATE").Length - 1);
+
+        var updateClause = sql[sql.IndexOf("ON DUPLICATE", StringComparison.Ordinal)..];
+        Assert.Contains("`Name` = VALUES(`Name`)", updateClause);
+        Assert.DoesNotContain("`Id` = VALUES(`Id`)", updateClause);
+    }
+
+    [Fact]
+    public async Task An_empty_range_sends_no_statement_and_reports_zero()
+    {
+        var db = new FakeMySql();
+        await using var context = db.Context<BlogContext>(options => new BlogContext(options));
+
+        var result = await context.UpsertRangeAsync(Array.Empty<Blog>(), ["Id"], cancellationToken: Ct);
+
+        Assert.Equal(0, result);
+        Assert.Empty(db.Commands);
+    }
+
+    [Fact]
     public async Task Every_property_as_a_key_leaves_nothing_to_update()
     {
         var db = new FakeMySql();
@@ -94,6 +131,40 @@ public class MySqlUpsertExecutionTests(MySqlFixture fixture) : IClassFixture<MyS
         Assert.Equal("second", row.Name);
         Assert.False(row.IsActive);
         Assert.Equal(2, row.Rating);
+    }
+
+    [Fact]
+    public async Task A_range_inserts_new_rows_and_updates_the_ones_that_conflict()
+    {
+        await fixture.ResetAsync();
+        var firstId = Random.Shared.Next(1, int.MaxValue - 2);
+        var secondId = firstId + 1;
+
+        await using var first = fixture.CreateContext();
+        var inserted = await first.UpsertRangeAsync(
+            [
+                new Blog { Id = firstId, Name = "one", IsActive = true, Rating = 1, CreatedAt = new DateTime(2026, 1, 1), ExternalId = Guid.NewGuid() },
+                new Blog { Id = secondId, Name = "two", IsActive = true, Rating = 1, CreatedAt = new DateTime(2026, 1, 1), ExternalId = Guid.NewGuid() },
+            ],
+            ["Id"], cancellationToken: Ct);
+
+        await using var second = fixture.CreateContext();
+        await second.UpsertRangeAsync(
+            [
+                new Blog { Id = firstId, Name = "one-changed", IsActive = false, Rating = 5, CreatedAt = new DateTime(2026, 1, 2), ExternalId = Guid.NewGuid() },
+                new Blog { Id = secondId + 1, Name = "three", IsActive = true, Rating = 1, CreatedAt = new DateTime(2026, 1, 3), ExternalId = Guid.NewGuid() },
+            ],
+            ["Id"], cancellationToken: Ct);
+
+        await using var verify = fixture.CreateContext();
+        var rows = await verify.Blogs.Where(b => b.Id >= firstId && b.Id <= secondId + 1).OrderBy(b => b.Id).ToListAsync(Ct);
+
+        Assert.Equal(2, inserted);
+        Assert.Equal(3, rows.Count);
+        Assert.Equal("one-changed", rows[0].Name);
+        Assert.Equal(5, rows[0].Rating);
+        Assert.Equal("two", rows[1].Name);
+        Assert.Equal("three", rows[2].Name);
     }
 
     [Fact]

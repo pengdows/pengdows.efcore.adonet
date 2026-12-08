@@ -10,7 +10,9 @@ namespace pengdows.efcore.adonet.Query;
 internal class AdoNetStringMethodTranslator(
     ISqlExpressionFactory sqlExpressionFactory,
     IRelationalTypeMappingSource typeMappingSource,
-    FunctionSyntax functions) : IMethodCallTranslator
+    FunctionSyntax functions,
+    bool stringComparisonTranslationsEnabled,
+    string? stringComparisonTranslationsDisabledMessage) : IMethodCallTranslator
 {
     public virtual SqlExpression? Translate(
         SqlExpression? instance,
@@ -26,6 +28,14 @@ internal class AdoNetStringMethodTranslator(
         var parameters = method.GetParameters().Select(p => p.ParameterType).ToArray();
         if (instance == null)
         {
+            if (method.Name == nameof(string.Equals)
+                && parameters is [var leftType, var rightType, var comparisonType]
+                && leftType == typeof(string) && rightType == typeof(string) && comparisonType == typeof(StringComparison))
+            {
+                ThrowIfStringComparisonTranslationsDisabled();
+                return TranslateStaticEquals(arguments);
+            }
+
             return method.Name == nameof(string.IsNullOrWhiteSpace) && parameters is [var type] && type == typeof(string)
                 ? NullOrWhiteSpace(arguments[0])
                 : null;
@@ -42,6 +52,12 @@ internal class AdoNetStringMethodTranslator(
             _ when (a.Type == typeof(string)) || (a.Type == typeof(char)) => sqlExpressionFactory.ApplyTypeMapping(a, mapping)!,
             _ => sqlExpressionFactory.ApplyDefaultTypeMapping(a)!
         }).ToArray();
+
+        if (IsStringComparisonOverload(method.Name, parameters))
+        {
+            ThrowIfStringComparisonTranslationsDisabled();
+            return TranslateStringComparison(method.Name, parameters, instance, args, arguments[^1]);
+        }
 
         // Trim, TrimStart and TrimEnd of one character, given alone or as the only one in an array.
         if ((method.Name is nameof(string.Trim) or nameof(string.TrimStart) or nameof(string.TrimEnd))
@@ -92,6 +108,14 @@ internal class AdoNetStringMethodTranslator(
             (nameof(string.Substring), 1, false) => String(functions.SubstringFrom, instance, OneBased(args[0])),
             (nameof(string.Substring), 2, false) => String(functions.Substring, instance, OneBased(args[0]), args[1]),
             (nameof(string.Replace), 2, true) => String(functions.Replace, instance, args[0], args[1]),
+            // Remove(start) keeps the first start characters; Remove(start, count) also drops count, then keeps the rest.
+            (nameof(string.Remove), 1, false) when parameters[0] == typeof(int)
+                => String(functions.Substring, instance, sqlExpressionFactory.Constant(1), args[0]),
+            (nameof(string.Remove), 2, false) when (parameters[0] == typeof(int)) && (parameters[1] == typeof(int))
+                => String(
+                    functions.Concat,
+                    String(functions.Substring, instance, sqlExpressionFactory.Constant(1), args[0])!,
+                    String(functions.SubstringFrom, instance, OneBased(sqlExpressionFactory.Add(args[0], args[1])))!),
             (nameof(string.IndexOf), 1, true) => Position(args[0], instance) is { } position
                 ? sqlExpressionFactory.Subtract(position, sqlExpressionFactory.Constant(1))
                 : null,
@@ -101,6 +125,146 @@ internal class AdoNetStringMethodTranslator(
             _ => null
         };
     }
+
+    private void ThrowIfStringComparisonTranslationsDisabled()
+    {
+        if (!stringComparisonTranslationsEnabled && stringComparisonTranslationsDisabledMessage is { Length: > 0 } message)
+        {
+            throw new InvalidOperationException(message);
+        }
+    }
+
+    private bool IsStringComparisonOverload(string methodName, Type[] parameters)
+        => parameters.Length > 0
+            && parameters[^1] == typeof(StringComparison)
+            && methodName is nameof(string.Equals) or nameof(string.StartsWith) or nameof(string.EndsWith)
+                or nameof(string.Contains) or nameof(string.IndexOf);
+
+    private static bool TryComparison(SqlExpression expression, out StringComparison comparison)
+    {
+        var value = expression is SqlConstantExpression constant ? constant.Value : null;
+        if (value is StringComparison typed)
+        {
+            comparison = typed;
+            return Enum.IsDefined(comparison);
+        }
+
+        if (value is int integer && Enum.IsDefined(typeof(StringComparison), integer))
+        {
+            comparison = (StringComparison)integer;
+            return true;
+        }
+
+        comparison = default;
+        return false;
+    }
+
+    private SqlExpression? TranslateStaticEquals(IReadOnlyList<SqlExpression> arguments)
+    {
+        if (!stringComparisonTranslationsEnabled)
+        {
+            return null;
+        }
+
+        var mapping = ExpressionExtensions.InferTypeMapping(arguments[0], arguments[1])
+            ?? typeMappingSource.FindMapping(typeof(string));
+        var left = sqlExpressionFactory.ApplyTypeMapping(arguments[0], mapping)!;
+        var right = sqlExpressionFactory.ApplyTypeMapping(arguments[1], mapping)!;
+        return WithComparisonMode(arguments[2], comparison =>
+            Equals(ComparisonOperand(left, comparison), ComparisonOperand(right, comparison)), typeof(bool));
+    }
+
+    private SqlExpression? TranslateStringComparison(
+        string methodName,
+        Type[] parameters,
+        SqlExpression instance,
+        SqlExpression[] arguments,
+        SqlExpression comparisonExpression)
+    {
+        if (!stringComparisonTranslationsEnabled)
+        {
+            return null;
+        }
+
+        return WithComparisonMode(comparisonExpression, comparison =>
+        {
+            var value = ComparisonOperand(arguments[0], comparison);
+            var comparedInstance = ComparisonOperand(instance, comparison);
+            if (value == null || comparedInstance == null)
+            {
+                return null;
+            }
+
+            return methodName switch
+            {
+                nameof(string.Equals) when parameters.Length == 2 => Equals(comparedInstance, value),
+                nameof(string.StartsWith) when parameters.Length == 2 => Match(comparedInstance, value, start: true, end: false),
+                nameof(string.EndsWith) when parameters.Length == 2 => Match(comparedInstance, value, start: false, end: true),
+                nameof(string.Contains) when parameters.Length == 2 => Match(comparedInstance, value, start: true, end: true),
+                nameof(string.IndexOf) when parameters.Length == 2 => IndexOf(value, comparedInstance),
+                nameof(string.IndexOf) when parameters.Length == 3 && parameters[1] == typeof(int)
+                    => Int(functions.PositionFrom, value, comparedInstance, OneBased(arguments[1])) is { } from
+                        ? sqlExpressionFactory.Subtract(from, sqlExpressionFactory.Constant(1))
+                        : null,
+                _ => null
+            };
+        }, methodName == nameof(string.IndexOf) ? typeof(int) : typeof(bool));
+    }
+
+    private SqlExpression? WithComparisonMode(
+        SqlExpression comparisonExpression,
+        Func<StringComparison, SqlExpression?> translate,
+        Type resultType)
+    {
+        if (TryComparison(comparisonExpression, out var comparison))
+        {
+            return translate(comparison);
+        }
+
+        if (comparisonExpression is not SqlParameterExpression)
+        {
+            return null;
+        }
+
+        var caseSensitive = translate(StringComparison.Ordinal);
+        var ignoreCase = translate(StringComparison.OrdinalIgnoreCase);
+        if (caseSensitive is null || ignoreCase is null)
+        {
+            return null;
+        }
+
+        var clauses = new List<CaseWhenClause>
+        {
+            new(AnyComparison(comparisonExpression,
+                StringComparison.CurrentCulture, StringComparison.InvariantCulture, StringComparison.Ordinal), caseSensitive),
+            new(AnyComparison(comparisonExpression,
+                StringComparison.CurrentCultureIgnoreCase, StringComparison.InvariantCultureIgnoreCase, StringComparison.OrdinalIgnoreCase), ignoreCase)
+        };
+        var fallback = resultType == typeof(bool)
+            ? sqlExpressionFactory.Constant(false, caseSensitive.TypeMapping)
+            : sqlExpressionFactory.Constant(-1, caseSensitive.TypeMapping);
+        return sqlExpressionFactory.Case(clauses, fallback);
+    }
+
+    private SqlExpression AnyComparison(SqlExpression comparisonExpression, params StringComparison[] values)
+        => values.Select(value => sqlExpressionFactory.Equal(
+                comparisonExpression,
+                sqlExpressionFactory.Constant((int)value, comparisonExpression.TypeMapping)))
+            .Aggregate(sqlExpressionFactory.OrElse);
+
+    private SqlExpression? IndexOf(SqlExpression value, SqlExpression instance)
+        => Position(value, instance) is { } position
+            ? sqlExpressionFactory.Subtract(position, sqlExpressionFactory.Constant(1))
+            : null;
+
+    private SqlExpression? ComparisonOperand(SqlExpression value, StringComparison comparison)
+        => comparison is StringComparison.CurrentCultureIgnoreCase
+            or StringComparison.InvariantCultureIgnoreCase or StringComparison.OrdinalIgnoreCase
+                ? String(functions.Lower, value)
+                : String(functions.BinaryString, value);
+
+    private SqlExpression? Equals(SqlExpression? left, SqlExpression? right)
+        => left is null || right is null ? null : sqlExpressionFactory.Equal(left, right);
 
     private SqlExpression? String(string? template, params SqlExpression[] arguments)
         => sqlExpressionFactory.Call(template, arguments, typeof(string), arguments[0].TypeMapping);

@@ -7,13 +7,20 @@
     <ProjectReference Include="..\..\src\pengdows.efcore.adonet.sqlite\pengdows.efcore.adonet.sqlite.csproj" />
     <ProjectReference Include="..\..\src\pengdows.efcore.adonet.Testing\pengdows.efcore.adonet.Testing.csproj" />
     <ProjectReference Include="..\..\src\pengdows.efcore.adonet.NetTopologySuite\pengdows.efcore.adonet.NetTopologySuite.csproj" />
+    <ProjectReference Include="..\..\src\pengdows.efcore.adonet.sqlite.NetTopologySuite\pengdows.efcore.adonet.sqlite.NetTopologySuite.csproj" />
     <PackageReference Include="pengdows.crud.fakeDb" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Proxies" Condition="'$(TargetFramework)' != 'net8.0'" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="coverlet.collector" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../docs/upstream-tests/TESTS.tsv" Link="upstream-tests/TESTS.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/upstream-tests/sqlite-coverage.tsv" Link="upstream-tests/sqlite-coverage.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/upstream-tests/sqlite-test-plan.tsv" Link="upstream-tests/sqlite-test-plan.tsv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

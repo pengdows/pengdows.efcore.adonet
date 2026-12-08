@@ -1,10 +1,25 @@
 using Microsoft.EntityFrameworkCore;
+using pengdows.efcore.adonet.Storage;
 
 namespace pengdows.efcore.adonet.mysql.Tests;
 
 /// <summary>TIME holds -838:59:59 to 838:59:59, as hours, minutes and seconds: days are written as hours.</summary>
 public class MySqlLiteralTests
 {
+    private sealed class TimeContext(DbContextOptions<TimeContext> options) : DbContext(options)
+    {
+        public DbSet<TimedRow> Rows => Set<TimedRow>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+            => modelBuilder.Entity<TimedRow>().Property(row => row.Value).HasColumnType("TIME(6)");
+    }
+
+    private sealed class TimedRow
+    {
+        public int Id { get; set; }
+        public TimeSpan Value { get; set; }
+    }
+
     public static TheoryData<TimeSpan, string> Literals => new()
     {
         { new TimeSpan(0, 1, 2, 3), "TIME '01:02:03'" },
@@ -26,6 +41,37 @@ public class MySqlLiteralTests
             () => MySqlDialect.Instance.TypeMappings.FormatLiteral(new TimeSpan(35, 0, 0, 0), "TIME(6)", "unused"));
         Assert.Throws<ArgumentOutOfRangeException>(
             () => MySqlDialect.Instance.TypeMappings.FormatLiteral(-new TimeSpan(35, 0, 0, 0), "TIME(6)", "unused"));
+    }
+
+    [Fact]
+    public void A_time_constant_uses_the_time_column_mapping()
+    {
+        using var context = new TimeContext(new DbContextOptionsBuilder<TimeContext>()
+            .AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
+
+        var sql = context.Rows.Where(row => row.Value == new TimeSpan(0, 1, 2, 3)).ToQueryString();
+
+        Assert.Contains("TIME '01:02:03'", sql);
+    }
+
+    [Fact]
+    public void SingleStore_temporal_literals_use_implicit_string_conversion()
+    {
+        var mappings = MySqlDialect.SingleStore.TypeMappings;
+
+        Assert.Equal("'2026-12-05 12:34:56.123456'", mappings.FormatLiteral(
+            new DateTime(2026, 12, 5, 12, 34, 56).AddTicks(1_234_560), "DATETIME(6)", "unused"));
+        Assert.Equal("'2026-12-05 12:34:56.123456'", mappings.FormatLiteral(
+            new DateTimeOffset(2026, 12, 5, 12, 34, 56, TimeSpan.Zero).AddTicks(1_234_560), "DATETIME(6)", "unused"));
+        Assert.Equal("'2026-12-05'", mappings.FormatLiteral(new DateOnly(2026, 12, 5), "DATE", "unused"));
+        Assert.Equal("'12:34:56.123456'", mappings.FormatLiteral(
+            new TimeOnly(12, 34, 56).Add(TimeSpan.FromTicks(1_234_560)), "TIME(6)", "unused"));
+        Assert.Equal("'25:30:00'", mappings.FormatLiteral(new TimeSpan(1, 1, 30, 0), "TIME(6)", "unused"));
+
+        // EF's TimeSpanTypeMapping formats its base literal as `time '…'`; the dialect must replace it with the
+        // implicit string conversion SingleStore accepts.
+        Assert.Equal("'25:30:00'", new AdoNetTimeSpanTypeMapping("TIME(6)", mappings)
+            .GenerateSqlLiteral(new TimeSpan(1, 1, 30, 0)));
     }
 }
 
@@ -159,7 +205,7 @@ public class MySqlSizedStoreTypeTests
     [Fact]
     public void A_fixed_length_property_is_created_as_a_fixed_length_column()
     {
-        using var context = new CodedContext(new DbContextOptionsBuilder<CodedContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new CodedContext(new DbContextOptionsBuilder<CodedContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
 
         var script = context.Database.GenerateCreateScript();
 

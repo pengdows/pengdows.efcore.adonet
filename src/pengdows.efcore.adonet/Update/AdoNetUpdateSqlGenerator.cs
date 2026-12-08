@@ -20,6 +20,31 @@ internal partial class AdoNetUpdateSqlGenerator(UpdateSqlGeneratorDependencies d
 {
     private const string IncludeCorrelationColumn = "__pengdows_correlation";
 
+    public override string GenerateNextSequenceValueOperation(string name, string? schema)
+    {
+        if (dialect.Sql.Functions.NextSequenceValue is not { } template)
+        {
+            return base.GenerateNextSequenceValueOperation(name, schema);
+        }
+
+        var sequence = ForceDelimitedIdentifier(name, schema);
+        var literal = dialect.Sql.StringLiteral(sequence);
+        return template.Replace("{0}", literal, StringComparison.Ordinal);
+    }
+
+    private string ForceDelimitedIdentifier(string name, string? schema)
+    {
+        string Delimit(string identifier)
+            => dialect.Sql.IdentifierQuotePrefix
+                + identifier.Replace(
+                    dialect.Sql.IdentifierQuoteSuffix,
+                    dialect.Sql.IdentifierQuoteSuffix + dialect.Sql.IdentifierQuoteSuffix,
+                    StringComparison.Ordinal)
+                + dialect.Sql.IdentifierQuoteSuffix;
+
+        return schema is null ? Delimit(name) : Delimit(schema) + "." + Delimit(name);
+    }
+
     // A property inside a JSON column is patched in place with the dialect's set function. A sub-document, or a bool sent as
     // its text (AdoNetModificationCommand), is made a JSON value first, so it isn't stored as a string. Behaviour reference
     // (not copied): https://github.com/dotnet/efcore/blob/v10.0.11/src/EFCore.Sqlite.Core/Update/Internal/SqliteUpdateSqlGenerator.cs
@@ -82,6 +107,11 @@ internal partial class AdoNetUpdateSqlGenerator(UpdateSqlGeneratorDependencies d
         else if (providerType == typeof(bool) && json.SetBooleanValue is { } setBooleanValue)
         {
             replacement = setBooleanValue.Replace("{0}", replacement, StringComparison.Ordinal);
+        }
+        else if (property?.ClrType == typeof(decimal))
+        {
+            // SQLite's exact-decimal mapping is text-backed, but a decimal inside an EF JSON document is still a JSON number.
+            replacement = json.FromText.Replace("{0}", replacement, StringComparison.Ordinal);
         }
         else if (isText)
         {

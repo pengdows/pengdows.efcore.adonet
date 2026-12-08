@@ -33,9 +33,14 @@ public class SqliteUpstreamContextTests
     public void AddSqlite_runs_the_options_action_before_the_sqlite_options()
     {
         var order = new List<string>();
+        Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder? seen = null;
         var services = new ServiceCollection().AddSqlite<BlogContext>(
             ConnectionString,
-            sqliteOptionsAction: _ => order.Add("sqlite"),
+            sqliteOptionsAction: sqliteOptions =>
+            {
+                seen = sqliteOptions;
+                order.Add("sqlite");
+            },
             optionsAction: _ => order.Add("options"));
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
@@ -43,6 +48,7 @@ public class SqliteUpstreamContextTests
         scope.ServiceProvider.GetRequiredService<BlogContext>();
 
         Assert.Equal(["options", "sqlite"], order);
+        Assert.NotNull(seen);
     }
 
     [Fact]

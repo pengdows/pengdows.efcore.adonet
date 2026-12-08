@@ -70,22 +70,39 @@ public class PostgreSqlSqlTests(PostgreSqlFixture fixture) : IClassFixture<Postg
     }
 
     [Fact]
-    public async Task DateTimeOffset_parameters_round_trip_as_the_same_utc_instant()
+    public async Task Non_utc_DateTimeOffset_parameters_are_rejected_for_timestamptz()
     {
         await fixture.CreateTablesOnceAsync<TemporalContext>(o => new(o));
+        await fixture.ExecuteAsync("DELETE FROM \"ProviderReviewTemporalRows\"");
         var value = new DateTimeOffset(2024, 3, 5, 1, 0, 0, TimeSpan.FromHours(2));
 
         await using (var context = fixture.CreateContext<TemporalContext>(o => new(o)))
         {
             context.Rows.Add(new TemporalRow { Value = value });
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync(TestContext.Current.CancellationToken));
         }
 
         await using (var context = fixture.CreateContext<TemporalContext>(o => new(o)))
         {
-            var stored = await context.Rows.Select(row => row.Value).SingleAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(value.UtcDateTime, stored.UtcDateTime);
-            Assert.Equal(TimeSpan.Zero, stored.Offset);
+            Assert.Empty(await context.Rows.ToArrayAsync(TestContext.Current.CancellationToken));
+        }
+
+        await fixture.ExecuteAsync("DELETE FROM \"ProviderReviewTemporalRows\"");
+    }
+
+    [Fact]
+    public async Task DateTimeOffset_minus_TimeSpan_uses_an_interval_parameter()
+    {
+        await fixture.CreateTablesOnceAsync<TemporalContext>(o => new(o));
+
+        await using (var context = fixture.CreateContext<TemporalContext>(o => new(o)))
+        {
+            var cutoff = await context.Rows
+                .Where(row => row.Value >= DateTimeOffset.Now - TimeSpan.FromDays(1))
+                .Select(row => row.Value)
+                .ToListAsync(TestContext.Current.CancellationToken);
+
+            Assert.Empty(cutoff);
         }
 
         await fixture.ExecuteAsync("DELETE FROM \"ProviderReviewTemporalRows\"");

@@ -10,6 +10,8 @@ namespace pengdows.efcore.adonet;
 /// </remarks>
 public class FunctionSyntax
 {
+    /// <summary>Whether the dialect translates <see cref="Convert.ToDecimal(object)"/> to a database cast.</summary>
+    public virtual bool SupportsConvertToDecimal => true;
     /// <summary>ISO's function forms, which the dialects without their own use.</summary>
     public static readonly FunctionSyntax Iso = new();
 
@@ -67,6 +69,8 @@ public class FunctionSyntax
     public virtual string? Upper => "UPPER({0})";
     /// <summary>Lower-cases a string.</summary>
     public virtual string? Lower => "LOWER({0})";
+    /// <summary>Converts a string to binary form for ordinal comparison; null where the syntax is unavailable.</summary>
+    public virtual string? BinaryString => null;
     /// <summary>Removes leading and trailing spaces from a string.</summary>
     public virtual string? Trim => "TRIM({0})";
     /// <summary>Removes leading spaces from a string.</summary>
@@ -121,6 +125,45 @@ public class FunctionSyntax
     ///     would divide two of them as integers. Null writes the division operator.
     /// </summary>
     public virtual string? DecimalDivide => null;
+
+    /// <summary>Adds exact decimal operands instead of allowing the database to coerce them to floating point.</summary>
+    public virtual string? DecimalAdd => null;
+
+    /// <summary>Subtracts exact decimal operands instead of allowing the database to coerce them to floating point.</summary>
+    public virtual string? DecimalSubtract => null;
+
+    /// <summary>Multiplies exact decimal operands instead of allowing the database to coerce them to floating point.</summary>
+    public virtual string? DecimalMultiply => null;
+
+    /// <summary>Computes the remainder of exact decimal operands.</summary>
+    public virtual string? DecimalModulo => null;
+
+    /// <summary>Negates an exact decimal value.</summary>
+    public virtual string? DecimalNegate => null;
+
+    /// <summary>The exact sum of decimal values.</summary>
+    public virtual string? DecimalSum => null;
+
+    /// <summary>The exact average of decimal values.</summary>
+    public virtual string? DecimalAverage => null;
+
+    /// <summary>The smallest decimal value in an aggregate.</summary>
+    public virtual string? DecimalMinimum => null;
+
+    /// <summary>The largest decimal value in an aggregate.</summary>
+    public virtual string? DecimalMaximum => null;
+
+    /// <summary>Compares two decimal values without converting their exact representation to a floating-point number.</summary>
+    public virtual string? DecimalCompare => null;
+
+    /// <summary>A collation that sorts decimal values stored as text by numeric value; null uses the database default.</summary>
+    public virtual string? DecimalCollation => null;
+
+    /// <summary>
+    ///     Integer <c>{0} / {1}</c> with truncation toward zero, when the database's division operator rounds instead.
+    ///     Null keeps the database's division operator.
+    /// </summary>
+    public virtual string? IntegerDivide => null;
 
     /// <summary>
     ///     Integer <c>{0} &amp; {1}</c>. ISO SQL has no bitwise operators: null, the ISO default, leaves them untranslated,
@@ -263,6 +306,9 @@ public class FunctionSyntax
     /// <summary>A new random GUID.</summary>
     public virtual string? NewGuid => null;
 
+    /// <summary>A new version 7 GUID, or null where the database has no server-side generator.</summary>
+    public virtual string? NewGuidV7 => null;
+
     /// <summary>The day of the year, from 1.</summary>
     public virtual string? DayOfYear => null;
 
@@ -322,6 +368,18 @@ public class FunctionSyntax
 
     /// <summary>The time of day the time span <c>{0}</c> is.</summary>
     public virtual string? TimeFromTimeSpan => null;
+
+    /// <summary>Adds a time span <c>{1}</c> to a date/time <c>{0}</c>.</summary>
+    public virtual string? DateTimeAddTimeSpan => null;
+
+    /// <summary>Subtracts a time span <c>{1}</c> from a date/time <c>{0}</c>.</summary>
+    public virtual string? DateTimeSubtractTimeSpan => null;
+
+    /// <summary>
+    ///     SQL that reads a sequence's next value, with <c>{0}</c> replaced by the delimited sequence name as a string
+    ///     literal. Null uses EF's default <c>NEXT VALUE FOR</c> form.
+    /// </summary>
+    public virtual string? NextSequenceValue => null;
 
     /// <summary>The date <c>{0}</c> at the time of day <c>{1}</c>.</summary>
     public virtual string? DateAtTime => null;
@@ -420,12 +478,18 @@ public class FunctionSyntax
     internal IEnumerable<(string Member, string? Template, int Arguments)> Templates()
         =>
         [
-            (nameof(Concat), Concat, 2), (nameof(Upper), Upper, 1), (nameof(Lower), Lower, 1), (nameof(Trim), Trim, 1),
+            (nameof(Concat), Concat, 2), (nameof(Upper), Upper, 1), (nameof(Lower), Lower, 1), (nameof(BinaryString), BinaryString, 1), (nameof(Trim), Trim, 1),
             (nameof(TrimStart), TrimStart, 1), (nameof(TrimEnd), TrimEnd, 1), (nameof(Length), Length, 1),
             (nameof(Substring), Substring, 3), (nameof(SubstringFrom), SubstringFrom, 2), (nameof(Position), Position, 2),
             (nameof(Replace), Replace, 3), (nameof(Abs), Abs, 1), (nameof(Floor), Floor, 1), (nameof(Ceiling), Ceiling, 1),
             (nameof(Round), Round, 1), (nameof(RoundDigits), RoundDigits, 2), (nameof(Power), Power, 2),
             (nameof(Modulo), Modulo, 2), (nameof(FractionalModulo), FractionalModulo, 2), (nameof(DecimalDivide), DecimalDivide, 2),
+            (nameof(DecimalAdd), DecimalAdd, 2), (nameof(DecimalSubtract), DecimalSubtract, 2),
+            (nameof(DecimalMultiply), DecimalMultiply, 2), (nameof(DecimalModulo), DecimalModulo, 2), (nameof(DecimalNegate), DecimalNegate, 1),
+            (nameof(DecimalSum), DecimalSum, 1), (nameof(DecimalAverage), DecimalAverage, 1),
+            (nameof(DecimalMinimum), DecimalMinimum, 1), (nameof(DecimalMaximum), DecimalMaximum, 1),
+            (nameof(DecimalCompare), DecimalCompare, 2),
+            (nameof(IntegerDivide), IntegerDivide, 2),
             (nameof(BitwiseAnd), BitwiseAnd, 2), (nameof(BitwiseOr), BitwiseOr, 2),
             (nameof(BitwiseNot), BitwiseNot, 1), (nameof(ExclusiveOr), ExclusiveOr, 2), (nameof(Sqrt), Sqrt, 1),
             (nameof(Year), Year, 1), (nameof(Month), Month, 1), (nameof(Day), Day, 1), (nameof(Hour), Hour, 1),
@@ -441,13 +505,15 @@ public class FunctionSyntax
             (nameof(TrimStartCharacter), TrimStartCharacter, 2), (nameof(TrimEndCharacter), TrimEndCharacter, 2),
             (nameof(TrimCharacters), TrimCharacters, 2), (nameof(TrimStartCharacters), TrimStartCharacters, 2),
             (nameof(TrimEndCharacters), TrimEndCharacters, 2), (nameof(PadLeft), PadLeft, 3), (nameof(PadRight), PadRight, 3),
-            (nameof(RegexIsMatch), RegexIsMatch, 2), (nameof(NewGuid), NewGuid, 0), (nameof(DayOfYear), DayOfYear, 1),
+            (nameof(RegexIsMatch), RegexIsMatch, 2), (nameof(NewGuid), NewGuid, 0), (nameof(NewGuidV7), NewGuidV7, 0), (nameof(DayOfYear), DayOfYear, 1),
             (nameof(DayOfWeek), DayOfWeek, 1), (nameof(Millisecond), Millisecond, 1), (nameof(Microsecond), Microsecond, 1),
             (nameof(Nanosecond), Nanosecond, 1), (nameof(DateOf), DateOf, 1), (nameof(TimeOfDay), TimeOfDay, 1),
             (nameof(Now), Now, 0), (nameof(UtcNow), UtcNow, 0), (nameof(Today), Today, 0), (nameof(AddYears), AddYears, 2),
             (nameof(AddMonths), AddMonths, 2), (nameof(AddDays), AddDays, 2), (nameof(AddMicroseconds), AddMicroseconds, 2),
             (nameof(DayNumber), DayNumber, 1), (nameof(DateFromDateTime), DateFromDateTime, 1),
             (nameof(TimeFromDateTime), TimeFromDateTime, 1), (nameof(TimeFromTimeSpan), TimeFromTimeSpan, 1),
+            (nameof(DateTimeAddTimeSpan), DateTimeAddTimeSpan, 2),
+            (nameof(DateTimeSubtractTimeSpan), DateTimeSubtractTimeSpan, 2),
             (nameof(DateAtTime), DateAtTime, 2), (nameof(AddTime), AddTime, 2), (nameof(TimeIsBetween), TimeIsBetween, 3),
             (nameof(TimeSpanHours), TimeSpanHours, 1), (nameof(TimeSpanMinutes), TimeSpanMinutes, 1),
             (nameof(TimeSpanSeconds), TimeSpanSeconds, 1), (nameof(TimeSpanMilliseconds), TimeSpanMilliseconds, 1),

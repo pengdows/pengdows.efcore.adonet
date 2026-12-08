@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -89,7 +90,7 @@ internal static class SqliteSpatial
 }
 
 /// <summary>
-///     Carries <see cref="SqliteModelOptionsExtensions.HasSrid(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder, int)" />
+///     Carries <see cref="SqlitePropertyBuilderExtensions.HasSrid(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder, int)" />
 ///     to the columns migrations see, and asks for SpatiaLite's catalog when a table has a geometry column. Behaviour reference
 ///     (not copied): https://github.com/dotnet/efcore/blob/v10.0.11/src/EFCore.Sqlite.Core/Metadata/Internal/SqliteAnnotationProvider.cs
 /// </summary>
@@ -127,9 +128,19 @@ internal sealed class SqliteAnnotationProvider(RelationalAnnotationProviderDepen
     {
         foreach (var annotation in base.For(column, designTime))
         {
-            yield return annotation;
+            if (annotation.Name != "Sqlite:Autoincrement")
+            {
+                yield return annotation;
+            }
         }
 
+        if (!designTime || column.PropertyMappings.Count == 0)
+        {
+            yield break;
+        }
+
+        var property = column.PropertyMappings.First().Property;
+        var storeObject = StoreObjectIdentifier.Table(column.Table.Name, column.Table.Schema);
         if (column.PropertyMappings.Select(m => m.Property.GetSrid()).OfType<int>().FirstOrDefault() is var srid
             && (srid != 0))
         {
@@ -149,17 +160,21 @@ internal sealed class SqliteSpatialiteInterceptor(IRelationalTypeMappingSource t
     private readonly bool _spatial = typeMappingSource.FindMapping("GEOMETRY") != null;
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
-        => Load(connection);
+        => Load(connection, eventData.Context);
 
     public override Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData, CancellationToken cancellationToken = default)
     {
-        Load(connection);
+        Load(connection, eventData.Context);
         return Task.CompletedTask;
     }
 
-    private void Load(DbConnection connection)
+    private void Load(DbConnection connection, DbContext? context)
     {
-        if (_spatial && (connection is SqliteConnection sqlite))
+        var hasSpatialColumns = context?.Model.GetRelationalModel().Tables
+            .SelectMany(table => table.Columns)
+            .Any(column => SqliteAnnotationProvider.IsGeometryType(column.StoreType)) == true;
+
+        if (_spatial && hasSpatialColumns && (connection is SqliteConnection sqlite))
         {
             sqlite.LoadExtension("mod_spatialite");
         }

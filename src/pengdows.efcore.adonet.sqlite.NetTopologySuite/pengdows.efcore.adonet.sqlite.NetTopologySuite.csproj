@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>SQLite NetTopologySuite provider entry points for pengdows.efcore.adonet.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\pengdows.efcore.adonet.sqlite\pengdows.efcore.adonet.sqlite.csproj" />
+    <ProjectReference Include="..\pengdows.efcore.adonet.NetTopologySuite\pengdows.efcore.adonet.NetTopologySuite.csproj" />
+  </ItemGroup>
+</Project>

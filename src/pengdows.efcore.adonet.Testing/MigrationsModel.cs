@@ -178,6 +178,31 @@ public class InitialMigration : Migration
         migrationBuilder.DropTable("Shelves").Annotation(AdoNetAnnotationNames.IdentityColumns, new[] { "Id" });
         migrationBuilder.DropTable("Authors").Annotation(AdoNetAnnotationNames.IdentityColumns, new[] { "Id" });
     }
+
+    protected override void BuildTargetModel(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity("Authors", b =>
+        {
+            b.Property<int>("Id").ValueGeneratedOnAdd().HasAnnotation(AdoNetAnnotationNames.Identity, true);
+            b.Property<string>("Name").IsRequired().HasMaxLength(100);
+            b.HasKey("Id").HasName("PK_Authors");
+            b.ToTable("Authors");
+        });
+
+        modelBuilder.Entity("Shelves", b =>
+        {
+            b.Property<int>("Id").ValueGeneratedOnAdd().HasAnnotation(AdoNetAnnotationNames.Identity, true);
+            b.Property<int>("AuthorId");
+            b.Property<string>("Label").HasMaxLength(50);
+            b.Property<string>("Code").HasMaxLength(20);
+            b.HasKey("Id").HasName("PK_Shelves");
+            b.HasIndex("AuthorId").HasDatabaseName("IX_Shelves_AuthorId");
+            b.HasIndex("Code").HasDatabaseName("IX_Shelves_Code");
+            b.HasOne("Authors", null).WithMany().HasForeignKey("AuthorId").HasConstraintName("FK_Shelves_Authors")
+                .OnDelete(DeleteBehavior.NoAction);
+            b.ToTable("Shelves");
+        });
+    }
 }
 
 /// <summary>Renames and adds columns, renames a table, and swaps an index.</summary>

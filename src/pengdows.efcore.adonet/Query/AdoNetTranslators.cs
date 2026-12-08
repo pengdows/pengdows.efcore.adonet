@@ -10,17 +10,18 @@ namespace pengdows.efcore.adonet.Query;
 /// <summary>EF's relational translators, then the core's, which write SQL through the dialect's <see cref="FunctionSyntax" />.</summary>
 internal class AdoNetMethodCallTranslatorProvider : RelationalMethodCallTranslatorProvider
 {
-    public AdoNetMethodCallTranslatorProvider(RelationalMethodCallTranslatorProviderDependencies dependencies, ISqlDialect dialect)
+    public AdoNetMethodCallTranslatorProvider(RelationalMethodCallTranslatorProviderDependencies dependencies, IAdoNetDialect dialect)
         : base(dependencies)
     {
         var sqlExpressionFactory = dependencies.SqlExpressionFactory;
         AddTranslators(
         [
-            new AdoNetStringMethodTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Functions),
-            new AdoNetMathTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Functions),
-            new AdoNetDateTimeMethodTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Functions),
-            new AdoNetMiscellaneousTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Functions),
-            new AdoNetDbFunctionsTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Functions)
+            new AdoNetStringMethodTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Sql.Functions,
+                dialect.Sql.StringComparisonTranslationsEnabled, dialect.Sql.StringComparisonTranslationsDisabledMessage),
+            new AdoNetMathTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Sql.Functions),
+            new AdoNetDateTimeMethodTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Sql.Functions),
+            new AdoNetMiscellaneousTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Sql.Functions),
+            new AdoNetDbFunctionsTranslator(sqlExpressionFactory, dependencies.RelationalTypeMappingSource, dialect.Sql.Functions)
         ]);
     }
 }
@@ -121,6 +122,11 @@ internal class AdoNetMemberTranslator(
         var type = member.DeclaringType;
         if (instance == null)
         {
+            if ((type == typeof(DateTimeOffset)) && (functions.OffsetNow is null))
+            {
+                return null;
+            }
+
             var current = type == typeof(DateTime)
                 ? member.Name switch
                 {
@@ -132,7 +138,14 @@ internal class AdoNetMemberTranslator(
                 : type == typeof(DateTimeOffset) && member.Name is nameof(DateTimeOffset.Now) or nameof(DateTimeOffset.UtcNow)
                     ? functions.OffsetNow
                     : null;
-            return sqlExpressionFactory.Call(current, [], returnType, Mapping(returnType));
+            return current == null ? null : sqlExpressionFactory.Call(current, [], returnType, Mapping(returnType));
+        }
+
+        // SQLite stores DateTimeOffset as text and, like Microsoft's provider, leaves its component members to client
+        // evaluation. Other dialects keep the default identity transform or provide their own offset-normalization syntax.
+        if ((type == typeof(DateTimeOffset)) && (functions.OffsetDateTime is null))
+        {
+            return null;
         }
 
         var template = type == typeof(string)

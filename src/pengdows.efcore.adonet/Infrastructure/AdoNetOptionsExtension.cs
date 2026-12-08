@@ -214,9 +214,6 @@ public class AdoNetOptionsExtension : RelationalOptionsExtension
                 && Equals(Extension.ChosenDialect, otherInfo.Extension.ChosenDialect)
                 && Extension._reverseNullOrdering == otherInfo.Extension._reverseNullOrdering;
 
-        public override string LogFragment
-            => base.LogFragment + "Dialect=" + (Extension.ChosenDialect?.Name ?? "(none)") + " ";
-
         public override void PopulateDebugInfo(IDictionary<string, string> debugInfo)
             => debugInfo["AdoNet:Dialect"] = (Extension.ChosenDialect?.GetHashCode() ?? 0).ToString(CultureInfo.InvariantCulture);
     }

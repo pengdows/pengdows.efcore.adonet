@@ -59,7 +59,7 @@ public class MySqlAnnotationCodeGeneratorTests
     private static (IModel Model, IAnnotationCodeGenerator Generator) Design()
     {
         using var context = new PlaceContext(new DbContextOptionsBuilder<PlaceContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseNetTopologySuite())
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseNetTopologySuite())
             .Options);
 
         // As EF's tools build it: the provider's design-time services.

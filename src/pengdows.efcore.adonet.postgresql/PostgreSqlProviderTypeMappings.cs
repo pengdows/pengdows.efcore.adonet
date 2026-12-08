@@ -1,9 +1,14 @@
 using System.Collections;
 using System.Data.Common;
 using System.Globalization;
+using System.Linq.Expressions;
+using System.Reflection;
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.Storage.Json;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using NpgsqlTypes;
@@ -18,7 +23,19 @@ internal sealed class PostgreSqlProviderTypeMappingPlugin(IServiceProvider servi
         if (mappingInfo.ClrType == typeof(IPAddress)
             && (mappingInfo.StoreTypeName == null || IsStoreType(mappingInfo, "inet")))
         {
-            return new PostgreSqlProviderTypeMapping(typeof(IPAddress), "inet");
+            return new PostgreSqlProviderTypeMapping(typeof(IPAddress), "inet", JsonIPAddressReaderWriter.Instance);
+        }
+
+        if (mappingInfo.ClrType == typeof(PhysicalAddress)
+            && (mappingInfo.StoreTypeName == null || IsStoreType(mappingInfo, "macaddr") || IsStoreType(mappingInfo, "macaddr8")))
+        {
+            return new PostgreSqlNamedTypeMapping(typeof(PhysicalAddress), mappingInfo.StoreTypeName ?? "macaddr", JsonPhysicalAddressReaderWriter.Instance);
+        }
+
+        if (mappingInfo.ClrType == typeof(DateOnly)
+            && (mappingInfo.StoreTypeName == null || IsStoreType(mappingInfo, "date")))
+        {
+            return new PostgreSqlDateOnlyMapping(mappingInfo.StoreTypeName ?? "date", services.GetRequiredService<ITypeMappingDialect>());
         }
 
         if (mappingInfo.ClrType is { IsGenericType: true } range
@@ -33,6 +50,14 @@ internal sealed class PostgreSqlProviderTypeMappingPlugin(IServiceProvider servi
         if (mappingInfo.ClrType == typeof(DateTime) && IsStoreType(mappingInfo, "timestamp with time zone"))
         {
             return new PostgreSqlTimestampWithTimeZoneMapping(mappingInfo.StoreTypeName!, services.GetRequiredService<ITypeMappingDialect>());
+        }
+
+        // PostgreSQL timestamps retain microseconds (10 ticks), while .NET DateTime values may have 100 ns precision.
+        // Npgsql rounds on write; applying the same precision in the mapping keeps query results and parameter values aligned.
+        if (mappingInfo.ClrType == typeof(DateTime)
+            && (mappingInfo.StoreTypeName == null || IsStoreType(mappingInfo, "timestamp without time zone")))
+        {
+            return new PostgreSqlDateTimeMapping(mappingInfo.StoreTypeName ?? "timestamp", services.GetRequiredService<ITypeMappingDialect>());
         }
 
         // A text value over a json, jsonb or xml column: PostgreSQL types text by the column only when the parameter names its type.
@@ -64,9 +89,23 @@ internal sealed class PostgreSqlProviderTypeMappingPlugin(IServiceProvider servi
         {
             var elementType = arrayType.GetElementType()!;
             // Range and text-typed elements are built here: asking the source while the model is finalizing fails.
-            var element = ElementMapping(elementType, arrayStore[..^2])
+            var element = mappingInfo.ElementTypeMapping as RelationalTypeMapping
+                ?? ElementMapping(elementType, arrayStore[..^2])
                 ?? services.GetRequiredService<IRelationalTypeMappingSource>().FindMapping(elementType, arrayStore[..^2]);
             return element == null ? null : new PostgreSqlArrayTypeMapping(arrayType, arrayStore, element);
+        }
+
+        if (mappingInfo.ClrType is { IsArray: true } inferredArray
+            && inferredArray != typeof(byte[])
+            && mappingInfo.StoreTypeName is null)
+        {
+            var elementType = inferredArray.GetElementType()!;
+            var element = mappingInfo.ElementTypeMapping as RelationalTypeMapping
+                ?? services.GetRequiredService<IRelationalTypeMappingSource>().FindMapping(elementType);
+            if (element is not null)
+            {
+                return new PostgreSqlArrayTypeMapping(inferredArray, element.StoreType + "[]", element);
+            }
         }
 
         return null;
@@ -159,13 +198,30 @@ internal sealed class PostgreSqlProviderTypeMappingPlugin(IServiceProvider servi
         => clrType is not null && NamedStoreTypes.TryGetValue(storeType, out var named) && named == clrType ? clrType : null;
 
     private static bool IsStoreType(in RelationalTypeMappingInfo info, string type)
-        => string.Equals(info.StoreTypeNameBase ?? info.StoreTypeName, type, StringComparison.OrdinalIgnoreCase);
+    {
+        if (string.Equals(info.StoreTypeNameBase, type, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(info.StoreTypeName, type, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var storeType = info.StoreTypeName?.Trim();
+        if (storeType is null || !storeType.Contains('('))
+        {
+            return false;
+        }
+
+        var open = storeType.IndexOf('(');
+        var close = storeType.IndexOf(')', open + 1);
+        return close > open
+            && string.Equals(storeType[..open] + storeType[(close + 1)..], type, StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 internal sealed class PostgreSqlProviderTypeMapping : RelationalTypeMapping
 {
-    public PostgreSqlProviderTypeMapping(Type clrType, string storeType)
-        : this(new RelationalTypeMappingParameters(new CoreTypeMappingParameters(clrType), storeType))
+    public PostgreSqlProviderTypeMapping(Type clrType, string storeType, JsonValueReaderWriter? jsonValueReaderWriter = null)
+        : this(new RelationalTypeMappingParameters(new CoreTypeMappingParameters(clrType, jsonValueReaderWriter: jsonValueReaderWriter), storeType))
     {
     }
 
@@ -233,6 +289,96 @@ internal sealed class PostgreSqlTimestampWithTimeZoneMapping : AdoNetDateTimeTyp
     protected override void ConfigureParameter(DbParameter parameter)
     {
         base.ConfigureParameter(parameter);
+        if (parameter.Value is DateTime value)
+        {
+            parameter.Value = PostgreSqlDateTimePrecision.Normalize(value);
+        }
+
+        if (parameter is NpgsqlParameter npgsql)
+        {
+            npgsql.DataTypeName = StoreType;
+        }
+    }
+
+    protected override string GenerateNonNullSqlLiteral(object value)
+        => value is DateTime dateTime && PostgreSqlDateTimePrecision.IsInfinity(dateTime)
+            ? (StoreType.Contains("WITH TIME ZONE", StringComparison.OrdinalIgnoreCase) ? "TIMESTAMPTZ " : "TIMESTAMP ")
+                + (dateTime == DateTime.MaxValue ? "'infinity'" : "'-infinity'")
+            : _mappingDialect.FormatLiteral(value, StoreType, base.GenerateNonNullSqlLiteral(value));
+}
+
+internal sealed class PostgreSqlDateTimeMapping : AdoNetDateTimeTypeMapping
+{
+    private readonly ITypeMappingDialect _mappingDialect;
+
+    public PostgreSqlDateTimeMapping(string storeType, ITypeMappingDialect dialect)
+        : base(storeType, dialect)
+        => _mappingDialect = dialect;
+
+    private PostgreSqlDateTimeMapping(RelationalTypeMappingParameters parameters, ITypeMappingDialect dialect)
+        : base(parameters, dialect)
+        => _mappingDialect = dialect;
+
+    public static new PostgreSqlDateTimeMapping Default { get; } = new("timestamp", AnsiTypeMappings.Instance);
+
+    protected override RelationalTypeMapping Clone(RelationalTypeMappingParameters parameters)
+        => new PostgreSqlDateTimeMapping(parameters, _mappingDialect);
+
+    protected override void ConfigureParameter(DbParameter parameter)
+    {
+        base.ConfigureParameter(parameter);
+        if (parameter.Value is DateTime value)
+        {
+            parameter.Value = PostgreSqlDateTimePrecision.Normalize(value);
+        }
+    }
+
+    protected override string GenerateNonNullSqlLiteral(object value)
+        => value is DateTime dateTime && PostgreSqlDateTimePrecision.IsInfinity(dateTime)
+            ? "TIMESTAMP " + (dateTime == DateTime.MaxValue ? "'infinity'" : "'-infinity'")
+            : _mappingDialect.FormatLiteral(value, StoreType, base.GenerateNonNullSqlLiteral(value));
+}
+
+internal static class PostgreSqlDateTimePrecision
+{
+    public static bool IsInfinity(DateTime value)
+        => InfinityConversionsEnabled && (value == DateTime.MinValue || value == DateTime.MaxValue);
+
+    public static bool IsInfinity(DateOnly value)
+        => InfinityConversionsEnabled && (value == DateOnly.MinValue || value == DateOnly.MaxValue);
+
+    public static DateTime Normalize(DateTime value)
+        => value == DateTime.MinValue || value == DateTime.MaxValue
+            ? value
+            : new DateTime(value.Ticks - value.Ticks % 10, value.Kind);
+
+    private static bool InfinityConversionsEnabled
+        => !AppContext.TryGetSwitch("Npgsql.DisableDateTimeInfinityConversions", out var disabled) || !disabled;
+}
+
+internal sealed class PostgreSqlDateOnlyMapping : AdoNetDateOnlyTypeMapping
+{
+    private readonly ITypeMappingDialect _mappingDialect;
+
+    public PostgreSqlDateOnlyMapping(string storeType, ITypeMappingDialect dialect)
+        : base(storeType, dialect)
+        => _mappingDialect = dialect;
+
+    private PostgreSqlDateOnlyMapping(RelationalTypeMappingParameters parameters, ITypeMappingDialect dialect)
+        : base(parameters, dialect)
+        => _mappingDialect = dialect;
+
+    protected override RelationalTypeMapping Clone(RelationalTypeMappingParameters parameters)
+        => new PostgreSqlDateOnlyMapping(parameters, _mappingDialect);
+
+    protected override string GenerateNonNullSqlLiteral(object value)
+        => value is DateOnly date && PostgreSqlDateTimePrecision.IsInfinity(date)
+            ? "DATE " + (date == DateOnly.MaxValue ? "'infinity'" : "'-infinity'")
+            : _mappingDialect.FormatLiteral(value, StoreType, base.GenerateNonNullSqlLiteral(value));
+
+    protected override void ConfigureParameter(DbParameter parameter)
+    {
+        base.ConfigureParameter(parameter);
         if (parameter is NpgsqlParameter npgsql)
         {
             npgsql.DataTypeName = StoreType;
@@ -244,8 +390,8 @@ internal sealed class PostgreSqlTimestampWithTimeZoneMapping : AdoNetDateTimeTyp
 // PostgreSQL rejects (macaddr, cidr, xid8, jsonpath).
 internal sealed class PostgreSqlNamedTypeMapping : RelationalTypeMapping
 {
-    public PostgreSqlNamedTypeMapping(Type clrType, string storeType)
-        : this(new RelationalTypeMappingParameters(new CoreTypeMappingParameters(clrType), storeType))
+    public PostgreSqlNamedTypeMapping(Type clrType, string storeType, JsonValueReaderWriter? jsonValueReaderWriter = null)
+        : this(new RelationalTypeMappingParameters(new CoreTypeMappingParameters(clrType, jsonValueReaderWriter: jsonValueReaderWriter), storeType))
     {
     }
 
@@ -272,6 +418,30 @@ internal sealed class PostgreSqlNamedTypeMapping : RelationalTypeMapping
             ? "B'" + string.Concat(bits.Cast<bool>().Select(bit => bit ? "1" : "0")) + "'"
             : "'" + (Convert.ToString(value, CultureInfo.InvariantCulture) ?? "").Replace("'", "''", StringComparison.Ordinal)
                 + "'::" + StoreType;
+}
+
+internal sealed class JsonIPAddressReaderWriter : JsonValueReaderWriter<IPAddress>
+{
+    private static readonly PropertyInfo InstanceProperty = typeof(JsonIPAddressReaderWriter).GetProperty(nameof(Instance))!;
+    public static JsonIPAddressReaderWriter Instance { get; } = new();
+    private JsonIPAddressReaderWriter() { }
+    public override IPAddress FromJsonTyped(ref Utf8JsonReaderManager manager, object? existingObject = null)
+        => IPAddress.Parse(manager.CurrentReader.GetString()!);
+    public override void ToJsonTyped(Utf8JsonWriter writer, IPAddress value)
+        => writer.WriteStringValue(value.ToString());
+    public override Expression ConstructorExpression => Expression.Property(null, InstanceProperty);
+}
+
+internal sealed class JsonPhysicalAddressReaderWriter : JsonValueReaderWriter<PhysicalAddress>
+{
+    private static readonly PropertyInfo InstanceProperty = typeof(JsonPhysicalAddressReaderWriter).GetProperty(nameof(Instance))!;
+    public static JsonPhysicalAddressReaderWriter Instance { get; } = new();
+    private JsonPhysicalAddressReaderWriter() { }
+    public override PhysicalAddress FromJsonTyped(ref Utf8JsonReaderManager manager, object? existingObject = null)
+        => PhysicalAddress.Parse(manager.CurrentReader.GetString()!);
+    public override void ToJsonTyped(Utf8JsonWriter writer, PhysicalAddress value)
+        => writer.WriteStringValue(value.ToString());
+    public override Expression ConstructorExpression => Expression.Property(null, InstanceProperty);
 }
 
 // Names its store type on the parameter (Npgsql's DataTypeName), so PostgreSQL takes the text as that type.
@@ -306,9 +476,25 @@ internal sealed class PostgreSqlTextTypedMapping : RelationalTypeMapping
 internal sealed class PostgreSqlArrayTypeMapping : RelationalTypeMapping, IArrayTypeMapping
 {
     public PostgreSqlArrayTypeMapping(Type clrType, string storeType, RelationalTypeMapping element)
-        : this(new RelationalTypeMappingParameters(
-            new CoreTypeMappingParameters(clrType, elementMapping: element), storeType))
+        : this(CreateArrayParameters(clrType, storeType, element))
     {
+    }
+
+    private static RelationalTypeMappingParameters CreateArrayParameters(Type clrType, string storeType, RelationalTypeMapping element)
+    {
+        ValueConverter? converter = null;
+        if (element.Converter is { } elementConverter)
+        {
+            var elementType = clrType.GetElementType()
+                ?? throw new ArgumentException($"Array CLR type '{clrType}' has no element type.", nameof(clrType));
+            converter = (ValueConverter)Activator.CreateInstance(
+                typeof(PostgreSqlArrayConverter<,>).MakeGenericType(elementType, elementConverter.ProviderClrType),
+                elementConverter)!;
+        }
+
+        return new RelationalTypeMappingParameters(
+            new CoreTypeMappingParameters(clrType, converter, elementMapping: element),
+            storeType);
     }
 
     private PostgreSqlArrayTypeMapping(RelationalTypeMappingParameters parameters)
@@ -329,10 +515,56 @@ internal sealed class PostgreSqlArrayTypeMapping : RelationalTypeMapping, IArray
         base.ConfigureParameter(parameter);
         if (parameter is NpgsqlParameter npgsql)
         {
-            npgsql.DataTypeName = StoreType;
+            npgsql.DataTypeName = NpgsqlArrayTypeName(StoreType);
         }
     }
 
+    private static string NpgsqlArrayTypeName(string storeType)
+    {
+        var elementStoreType = storeType;
+        while (elementStoreType.EndsWith("[]", StringComparison.Ordinal))
+        {
+            elementStoreType = elementStoreType[..^2];
+        }
+
+        var facets = elementStoreType.IndexOf('(');
+        if (facets >= 0)
+        {
+            elementStoreType = elementStoreType[..facets];
+        }
+
+        elementStoreType = elementStoreType.Trim();
+        var canonical = elementStoreType.ToLowerInvariant() switch
+        {
+            "smallint" => "int2",
+            "integer" or "int" => "int4",
+            "bigint" => "int8",
+            "boolean" => "bool",
+            "real" => "float4",
+            "double precision" => "float8",
+            "decimal" => "numeric",
+            "character varying" => "varchar",
+            "character" => "bpchar",
+            "timestamp without time zone" => "timestamp",
+            "timestamp with time zone" => "timestamptz",
+            "time without time zone" => "time",
+            "time with time zone" => "timetz",
+            _ => elementStoreType.Contains('"') ? elementStoreType : elementStoreType.ToLowerInvariant()
+        };
+
+        return canonical + "[]";
+    }
+
     protected override string GenerateNonNullSqlLiteral(object value)
-        => "ARRAY[" + string.Join(", ", ((Array)value).Cast<object>().Select(v => ((RelationalTypeMapping)ElementTypeMapping!).GenerateSqlLiteral(v))) + "]";
+        => "ARRAY[" + string.Join(", ", ((Array)value).Cast<object>().Select(v => ((RelationalTypeMapping)ElementTypeMapping!).GenerateProviderValueSqlLiteral(v))) + "]";
+}
+
+internal sealed class PostgreSqlArrayConverter<TModel, TProvider> : ValueConverter<TModel[], TProvider[]>
+{
+    public PostgreSqlArrayConverter(ValueConverter elementConverter)
+        : base(
+            values => values.Select(value => (TProvider)elementConverter.ConvertToProvider(value)!).ToArray(),
+            values => values.Select(value => (TModel)elementConverter.ConvertFromProvider(value)!).ToArray())
+    {
+    }
 }

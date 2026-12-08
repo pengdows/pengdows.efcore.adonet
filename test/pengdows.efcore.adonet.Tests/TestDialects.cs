@@ -55,12 +55,14 @@ public sealed class PartsSql(
     bool supportsStoredProcedures = true,
     bool generatesCompositeKeyValues = true,
     bool outerReferencesInDerivedTables = true,
+    bool correlatedDerivedTablesOutsideSetOperations = false,
     bool windowFunctions = true,
     bool supportsForeignKeyCycles = true) : AnsiSqlDialect
 {
     public override bool SupportsWindowFunctions => windowFunctions;
     public override bool SupportsForeignKeyCycles => supportsForeignKeyCycles;
     public override bool SupportsOuterReferencesInDerivedTables => outerReferencesInDerivedTables;
+    public override bool CorrelatedDerivedTablesOutsideSetOperations => correlatedDerivedTablesOutsideSetOperations;
     public override bool SupportsStoredProcedures => supportsStoredProcedures;
     public override bool GeneratesCompositeKeyValues => generatesCompositeKeyValues;
     public override bool SupportsNullOrderingClauses => supportsNullOrderingClauses;
@@ -172,6 +174,8 @@ public static class TestDialects
     public static readonly IAdoNetDialect NoWindowFunctions = new PartsDialect("No window functions", new PartsSql(windowFunctions: false));
     public static readonly IAdoNetDialect OuterReferencesInDerivedTables = new PartsDialect(
         "Outer references in derived tables", new PartsSql());
+    public static readonly IAdoNetDialect CorrelatedDerivedTablesOutsideSetOperations = new PartsDialect(
+        "Correlated derived tables outside set operations", new PartsSql(outerReferencesInDerivedTables: false, correlatedDerivedTablesOutsideSetOperations: true));
 
     public static readonly IAdoNetDialect NoStoredProcedures
         = new PartsDialect("No stored procedures", new PartsSql(supportsStoredProcedures: false));

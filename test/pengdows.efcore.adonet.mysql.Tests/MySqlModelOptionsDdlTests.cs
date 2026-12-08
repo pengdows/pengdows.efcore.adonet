@@ -64,7 +64,7 @@ public class MySqlModelOptionsDdlTests
 
     private static ShelfContext Context(bool mariaDb)
         => new(new DbContextOptionsBuilder<ShelfContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o =>
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o =>
             {
                 o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance);
                 o.UseNetTopologySuite();

@@ -57,6 +57,13 @@ public partial class AdoNetQuerySqlGenerator(
     protected override Expression VisitUpdate(UpdateExpression updateExpression)
         => dialect.Dml.TryGenerateUpdate(this, updateExpression) ? updateExpression : base.VisitUpdate(updateExpression);
 
+    protected override Expression VisitCollate(CollateExpression collateExpression)
+    {
+        Visit(collateExpression.Operand);
+        Sql.Append(" COLLATE ").Append(Dependencies.SqlGenerationHelper.DelimitIdentifier(collateExpression.Collation));
+        return collateExpression;
+    }
+
     // EF's SELECT 1 AS "Value" UNION ALL VALUES (2), (3), with the dialect's prefix before each row after the first.
     protected override void GenerateValues(ValuesExpression valuesExpression)
     {
@@ -256,7 +263,11 @@ public partial class AdoNetQuerySqlGenerator(
             Sql.Append(hint).Append(" ");
         }
 
-        Sql.Append(Dependencies.SqlGenerationHelper.DelimitIdentifier(subquery.Projection[0].Alias, Alias))
+        // `Alias` is the derived table's query alias, not a database schema. Ask the SQL generator for each identifier
+        // separately so schema-less dialects can still qualify a projected column with its derived-table alias.
+        Sql.Append(Dependencies.SqlGenerationHelper.DelimitIdentifier(Alias))
+            .Append(".")
+            .Append(Dependencies.SqlGenerationHelper.DelimitIdentifier(subquery.Projection[0].Alias))
             .AppendLine(" FROM (");
         using (Sql.Indent())
         {
@@ -269,6 +280,11 @@ public partial class AdoNetQuerySqlGenerator(
     // CAST names the dialect's target for the store type, which in ISO SQL is the store type itself.
     protected override Expression VisitSqlUnary(SqlUnaryExpression sqlUnaryExpression)
     {
+        if (TryWriteDecimalUnary(sqlUnaryExpression))
+        {
+            return sqlUnaryExpression;
+        }
+
         if ((sqlUnaryExpression.OperatorType is ExpressionType.OnesComplement or ExpressionType.Not)
             && (sqlUnaryExpression.Type != typeof(bool))
             && (dialect.Functions.BitwiseNot is { } bitwiseNot))
@@ -314,12 +330,16 @@ public partial class AdoNetQuerySqlGenerator(
 
     protected override Expression VisitSqlBinary(SqlBinaryExpression sqlBinaryExpression)
     {
+        if (TryWriteUnsignedIntegerComparison(sqlBinaryExpression)) return sqlBinaryExpression;
+
         if (sqlBinaryExpression is { OperatorType: ExpressionType.Add } && sqlBinaryExpression.Type == typeof(string))
         {
             SqlTemplate.Write(
                 dialect.Functions.Concat, [sqlBinaryExpression.Left, sqlBinaryExpression.Right], s => Sql.Append(s), e => Visit(e));
             return sqlBinaryExpression;
         }
+
+        if (TryWriteDecimalBinary(sqlBinaryExpression)) return sqlBinaryExpression;
 
         if ((sqlBinaryExpression is { OperatorType: ExpressionType.Modulo })
             && IsFractional(sqlBinaryExpression)
@@ -329,11 +349,10 @@ public partial class AdoNetQuerySqlGenerator(
             return sqlBinaryExpression;
         }
 
-        if ((sqlBinaryExpression is { OperatorType: ExpressionType.Divide })
-            && (IsOfType(sqlBinaryExpression.Left, typeof(decimal)) || IsOfType(sqlBinaryExpression.Right, typeof(decimal)))
-            && (dialect.Functions.DecimalDivide is { } decimalDivide))
+        if (sqlBinaryExpression is { OperatorType: ExpressionType.Divide }
+            && (dialect.Functions.IntegerDivide is { } integerDivide))
         {
-            SqlTemplate.Write(decimalDivide, [sqlBinaryExpression.Left, sqlBinaryExpression.Right], s => Sql.Append(s), VisitOperand);
+            SqlTemplate.Write(integerDivide, [sqlBinaryExpression.Left, sqlBinaryExpression.Right], s => Sql.Append(s), VisitOperand);
             return sqlBinaryExpression;
         }
 
@@ -364,6 +383,37 @@ public partial class AdoNetQuerySqlGenerator(
         }
 
         return base.VisitSqlBinary(sqlBinaryExpression);
+    }
+
+    private bool TryWriteUnsignedIntegerComparison(SqlBinaryExpression expression)
+    {
+        if ((expression.OperatorType is not (ExpressionType.Equal or ExpressionType.NotEqual))
+            || ((expression.Left.Type != typeof(ulong)) && (expression.Right.Type != typeof(ulong))))
+        {
+            return false;
+        }
+
+        var unsignedOnLeft = expression.Left.Type == typeof(ulong);
+        var unsigned = unsignedOnLeft ? expression.Left : expression.Right;
+        var constant = unsignedOnLeft ? expression.Right : expression.Left;
+        if (constant is not SqlConstantExpression { Value: not null } sqlConstant)
+        {
+            return false;
+        }
+
+        var value = Convert.ToUInt64(sqlConstant.Value, System.Globalization.CultureInfo.InvariantCulture);
+        Visit(unsigned);
+        Sql.Append(expression.OperatorType == ExpressionType.Equal ? " = " : " <> ");
+        if (unsigned.TypeMapping?.StoreType.Equals("TEXT", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            Sql.Append("'").Append(value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(".0'");
+        }
+        else
+        {
+            Sql.Append(unsigned.TypeMapping?.GenerateSqlLiteral(value)
+                ?? value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        return true;
     }
 
     private static bool IsFractional(SqlBinaryExpression expression)
@@ -469,7 +519,11 @@ public partial class AdoNetQuerySqlGenerator(
 
     protected override Expression VisitOrdering(OrderingExpression orderingExpression)
     {
-        base.VisitOrdering(orderingExpression);
+        if (!TryWriteDecimalOrdering(orderingExpression))
+        {
+            base.VisitOrdering(orderingExpression);
+        }
+
         if (reverseNullOrdering)
         {
             Sql.Append(orderingExpression.IsAscending ? " NULLS FIRST" : " NULLS LAST");
@@ -489,6 +543,11 @@ public partial class AdoNetQuerySqlGenerator(
 
     protected override Expression VisitSqlFunction(SqlFunctionExpression sqlFunctionExpression)
     {
+        if (TryWriteDecimalAggregate(sqlFunctionExpression))
+        {
+            return sqlFunctionExpression;
+        }
+
         if (SqlTemplate.TryGetTemplate(sqlFunctionExpression, out var template))
         {
             SqlTemplate.Write(template, sqlFunctionExpression.Arguments!, s => Sql.Append(s), e => Visit(e));

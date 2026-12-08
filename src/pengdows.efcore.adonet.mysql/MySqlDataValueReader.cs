@@ -20,6 +20,7 @@ internal sealed class MySqlDataValueReaderInterceptor : DbCommandInterceptor
 
     private static DbDataReader Wrap(DbDataReader reader)
         => reader.GetType().FullName == MySqlDataReader ? new MySqlDataValueReader(reader) : reader;
+
 }
 
 /// <summary>
@@ -41,10 +42,12 @@ internal sealed class MySqlDataValueReader(DbDataReader reader) : DelegatingData
     public override long GetInt64(int ordinal) => System.Convert.ToInt64(Inner.GetValue(ordinal), CultureInfo.InvariantCulture);
 
     public override T GetFieldValue<T>(int ordinal)
-        => Converts(typeof(T)) ? ConvertTo<T>(Inner.GetValue(ordinal)) : Inner.GetFieldValue<T>(ordinal);
+        => Converts(typeof(T)) || typeof(T) == typeof(DateTimeOffset)
+            ? ConvertTo<T>(Inner.GetValue(ordinal))
+            : Inner.GetFieldValue<T>(ordinal);
 
     public override async Task<T> GetFieldValueAsync<T>(int ordinal, CancellationToken cancellationToken)
-        => Converts(typeof(T))
+        => Converts(typeof(T)) || typeof(T) == typeof(DateTimeOffset)
             ? ConvertTo<T>(await Inner.GetFieldValueAsync<object>(ordinal, cancellationToken).ConfigureAwait(false))
             : await Inner.GetFieldValueAsync<T>(ordinal, cancellationToken).ConfigureAwait(false);
 
@@ -58,6 +61,7 @@ internal sealed class MySqlDataValueReader(DbDataReader reader) : DelegatingData
         {
             T same => same,
             DateTime dateTime when typeof(T) == typeof(DateOnly) => (T)(object)DateOnly.FromDateTime(dateTime),
+            DateTime dateTime when typeof(T) == typeof(DateTimeOffset) => (T)(object)new DateTimeOffset(DateTime.SpecifyKind(dateTime, DateTimeKind.Utc)),
             TimeSpan timeSpan when typeof(T) == typeof(TimeOnly) => (T)(object)TimeOnly.FromTimeSpan(timeSpan),
             _ => (T)System.Convert.ChangeType(value, typeof(T), CultureInfo.InvariantCulture)
         };

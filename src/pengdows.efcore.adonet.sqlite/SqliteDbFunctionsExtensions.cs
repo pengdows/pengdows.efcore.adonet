@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
@@ -129,9 +130,7 @@ internal sealed class SqliteMethodTranslator(ISqlExpressionFactory sqlExpression
             ? DateArithmetic(instance, method, arguments)
             : type == typeof(DateTime)
                 ? DateTimeArithmetic(instance, method, arguments)
-                : type == typeof(TimeOnly)
-                    ? TimeArithmetic(instance, method, arguments)
-                    : null;
+                : null;
     }
 
     private SqlExpression? DbFunction(MethodInfo method, IReadOnlyList<SqlExpression> arguments)
@@ -152,9 +151,11 @@ internal sealed class SqliteMethodTranslator(ISqlExpressionFactory sqlExpression
                 return sqlExpressionFactory.Call(
                     "HEX({0})", [sqlExpressionFactory.ApplyDefaultTypeMapping(values[0])!], typeof(string), typeMappingSource.FindMapping(typeof(string)));
             case nameof(SqliteDbFunctionsExtensions.Unhex):
-                return sqlExpressionFactory.Call(
-                    values.Length == 1 ? "UNHEX({0})" : "UNHEX({0}, {1})",
-                    values.Select(v => sqlExpressionFactory.ApplyDefaultTypeMapping(v)!).ToArray(),
+                return sqlExpressionFactory.Function(
+                    "UNHEX",
+                    [sqlExpressionFactory.ApplyTypeMapping(values[0], typeMappingSource.FindMapping(typeof(string))!)!, .. values.Skip(1).Select(v => sqlExpressionFactory.ApplyDefaultTypeMapping(v)!)],
+                    nullable: true,
+                    argumentsPropagateNullability: values.Select(_ => false),
                     typeof(byte[]),
                     typeMappingSource.FindMapping(typeof(byte[])));
             case nameof(SqliteDbFunctionsExtensions.Substr):
@@ -217,24 +218,6 @@ internal sealed class SqliteMethodTranslator(ISqlExpressionFactory sqlExpression
             ? Plus(DateTimeText, instance, Seconds(arguments[0], TimeSpan.TicksPerSecond))
             : null;
 
-    // A time of day plus hours or minutes, wrapping past midnight as TimeOnly does; the core's date and time would add a date.
-    private SqlExpression? TimeArithmetic(SqlExpression instance, MethodInfo method, IReadOnlyList<SqlExpression> arguments)
-    {
-        var secondsPer = method.Name switch
-        {
-            nameof(TimeOnly.AddHours) => 3600.0,
-            nameof(TimeOnly.AddMinutes) => 60.0,
-            _ => (double?)null
-        };
-        if ((secondsPer is not { } factor) || (arguments.Count != 1))
-        {
-            return null;
-        }
-
-        var amount = sqlExpressionFactory.ApplyDefaultTypeMapping(arguments[0])!;
-        return Plus(TimeText, instance, Modifier(sqlExpressionFactory.Multiply(amount, sqlExpressionFactory.Constant(factor, amount.TypeMapping))));
-    }
-
     private SqlExpression Seconds(SqlExpression amount, double divisor)
     {
         amount = sqlExpressionFactory.ApplyDefaultTypeMapping(amount)!;
@@ -276,6 +259,25 @@ internal sealed class SqliteMemberTranslator(ISqlExpressionFactory sqlExpression
 /// </summary>
 internal sealed class SqliteConnectionFunctionsInterceptor : DbConnectionInterceptor
 {
+    internal static void Initialize(DbConnection connection)
+        => AddFunctions(connection);
+
+    public override InterceptionResult ConnectionOpening(DbConnection connection, ConnectionEventData eventData, InterceptionResult result)
+    {
+        AddFunctions(connection);
+        return result;
+    }
+
+    public override ValueTask<InterceptionResult> ConnectionOpeningAsync(
+        DbConnection connection,
+        ConnectionEventData eventData,
+        InterceptionResult result,
+        CancellationToken cancellationToken = default)
+    {
+        AddFunctions(connection);
+        return ValueTask.FromResult(result);
+    }
+
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
         => AddFunctions(connection);
 
@@ -296,5 +298,100 @@ internal sealed class SqliteConnectionFunctionsInterceptor : DbConnectionInterce
             "regexp",
             (pattern, input) => (pattern == null) || (input == null) ? null : Regex.IsMatch(input, pattern),
             isDeterministic: true);
+
+        sqlite.CreateFunction<decimal?, decimal?, int?>(
+            "ef_compare",
+            (left, right) => left.HasValue && right.HasValue ? decimal.Compare(left.Value, right.Value) : null,
+            isDeterministic: true);
+        sqlite.CreateFunction<decimal?, decimal?, decimal?>("ef_add", (left, right) => left + right, isDeterministic: true);
+        sqlite.CreateFunction<decimal?, decimal?, decimal?>("ef_divide", (left, right) => right == 0m ? null : left / right, isDeterministic: true);
+        sqlite.CreateFunction<decimal?, decimal?, decimal?>("ef_mod", (left, right) => right == 0m ? null : left % right, isDeterministic: true);
+        sqlite.CreateFunction<decimal?, decimal?, decimal?>("ef_multiply", (left, right) => left * right, isDeterministic: true);
+        sqlite.CreateFunction<decimal?, decimal?>("ef_negate", value => -value, isDeterministic: true);
+        sqlite.CreateFunction<string?, string?, string?>("ef_timespan_add", AddTimeSpans, isDeterministic: true);
+        sqlite.CreateFunction<string?, string?>("ef_datetime_from_json", FormatJsonDateTime, isDeterministic: true);
+        sqlite.CreateFunction<string?, string?>("ef_datetimeoffset_from_json", FormatJsonDateTimeOffset, isDeterministic: true);
+        sqlite.CreateFunction<string?, string?>("ef_timeonly_from_json", FormatJsonTimeOnly, isDeterministic: true);
+        sqlite.CreateFunction<string?, string?>("ef_guid_from_json", value => value?.ToUpperInvariant(), isDeterministic: true);
+        sqlite.CreateFunction<string?, byte[]?>("ef_bytes_from_json", DecodeJsonBytes, isDeterministic: true);
+        sqlite.CreateAggregate<decimal?, decimal?>(
+            "ef_sum",
+            seed: null,
+            (sum, value) => value is null ? sum : sum is null ? value : sum.Value + value.Value,
+            isDeterministic: true);
+        sqlite.CreateAggregate<decimal?, (decimal sum, ulong count), decimal?>(
+            "ef_avg",
+            seed: (0m, 0UL),
+            (accumulator, value) => value is null
+                ? accumulator
+                : (accumulator.sum + value.Value, accumulator.count + 1),
+            accumulator => accumulator.count == 0 ? null : accumulator.sum / accumulator.count,
+            isDeterministic: true);
+        sqlite.CreateAggregate<decimal?, decimal?>(
+            "ef_min",
+            seed: null,
+            (minimum, value) => minimum is null ? value : value is null ? minimum : Math.Min(minimum.Value, value.Value),
+            isDeterministic: true);
+        sqlite.CreateAggregate<decimal?, decimal?>(
+            "ef_max",
+            seed: null,
+            (maximum, value) => maximum is null ? value : value is null ? maximum : Math.Max(maximum.Value, value.Value),
+            isDeterministic: true);
+        sqlite.CreateCollation("EF_DECIMAL", CompareDecimalText);
+    }
+
+    private static string? AddTimeSpans(string? left, string? right)
+    {
+        if (left is null || right is null)
+        {
+            return null;
+        }
+
+        var leftSpan = TimeSpan.Parse(left, CultureInfo.InvariantCulture);
+        var rightSpan = TimeSpan.Parse(right, CultureInfo.InvariantCulture);
+        return (leftSpan + rightSpan).ToString("c", CultureInfo.InvariantCulture);
+    }
+
+    private static int CompareDecimalText(string? left, string? right)
+    {
+        var leftIsDecimal = decimal.TryParse(left, NumberStyles.Number, CultureInfo.InvariantCulture, out var leftValue);
+        var rightIsDecimal = decimal.TryParse(right, NumberStyles.Number, CultureInfo.InvariantCulture, out var rightValue);
+        return leftIsDecimal && rightIsDecimal ? decimal.Compare(leftValue, rightValue)
+            : leftIsDecimal ? -1
+            : rightIsDecimal ? 1
+            : string.CompareOrdinal(left, right);
+    }
+
+    private static string? FormatJsonDateTime(string? value)
+        => DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dateTime)
+            ? dateTime.ToString(@"yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture)
+            : value;
+
+    private static string? FormatJsonDateTimeOffset(string? value)
+        => DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dateTimeOffset)
+            ? dateTimeOffset.ToString(@"yyyy-MM-dd HH:mm:ss.FFFFFFFzzz", CultureInfo.InvariantCulture)
+            : value;
+
+    private static string? FormatJsonTimeOnly(string? value)
+        => TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            ? time.ToString(time.Ticks % TimeSpan.TicksPerSecond == 0 ? @"HH:mm:ss" : @"HH:mm:ss.fffffff", CultureInfo.InvariantCulture)
+            : value;
+
+    private static byte[]? DecodeJsonBytes(string? value)
+    {
+        if (value == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            // SQLite's JSON form of bytes is hexadecimal, as SqliteJsonByteArrayReaderWriter writes it.
+            return Convert.FromHexString(value);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 }

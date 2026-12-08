@@ -40,13 +40,34 @@ internal sealed class AdoNetQueryCompiler(
     public override TResult Execute<TResult>(Expression query)
     {
         NegativePositionFinder.Check(query);
-        return base.Execute<TResult>(new AdoNetJoinRewriter().Visit(query));
+        return base.Execute<TResult>(new AdoNetJoinRewriter().Visit(new NegativeDefaultRewriter().Visit(query)));
     }
 
     public override TResult ExecuteAsync<TResult>(Expression query, CancellationToken cancellationToken = default)
     {
         NegativePositionFinder.Check(query);
-        return base.ExecuteAsync<TResult>(new AdoNetJoinRewriter().Visit(query), cancellationToken);
+        return base.ExecuteAsync<TResult>(new AdoNetJoinRewriter().Visit(new NegativeDefaultRewriter().Visit(query)), cancellationToken);
+    }
+
+    private sealed class NegativeDefaultRewriter : ExpressionVisitor
+    {
+        protected override Expression VisitMethodCall(MethodCallExpression node)
+        {
+            if (node.Method.DeclaringType == typeof(Queryable)
+                && node.Method.Name == nameof(Queryable.ElementAtOrDefault)
+                && node.Arguments.Count == 2
+                && NegativePositionFinder.PositionOf(node.Arguments[1]) is < 0)
+            {
+                var elementType = node.Method.GetGenericArguments()[0];
+                var element = Expression.Parameter(elementType, "element");
+                var alwaysFalse = Expression.Lambda(Expression.Constant(false), element);
+                var where = Expression.Call(
+                    typeof(Queryable), nameof(Queryable.Where), [elementType], node.Arguments[0], alwaysFalse);
+                return Expression.Call(typeof(Queryable), nameof(Queryable.FirstOrDefault), [elementType], where);
+            }
+
+            return base.VisitMethodCall(node);
+        }
     }
 
     private sealed class NegativePositionFinder : ExpressionVisitor
@@ -69,7 +90,7 @@ internal sealed class AdoNetQueryCompiler(
 
         // The literal position, or a position computed from captured values only. A position that depends on the
         // query's own parameters is not known until the query runs, so it is left alone here.
-        private static int? PositionOf(Expression index)
+        public static int? PositionOf(Expression index)
         {
             if (index is ConstantExpression { Value: int literal })
             {

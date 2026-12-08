@@ -123,6 +123,12 @@ public sealed class JsonSyntax(
     /// </summary>
     public string? ArrayElementsBinaryValue { get; init; }
 
+    /// <summary>SQLite-style conversion function names for JSON array text values, keyed by their relational CLR type.</summary>
+    public string? ArrayElementsDateTimeFromText { get; init; }
+    public string? ArrayElementsDateTimeOffsetFromText { get; init; }
+    public string? ArrayElementsTimeOnlyFromText { get; init; }
+    public string? ArrayElementsGuidFromText { get; init; }
+
     /// <summary>
     ///     A DateTimeOffset from its JSON text <c>{0}</c> (ISO 8601 with its offset), for a database whose conversion of that text
     ///     ignores the offset; null to read it as any other typed value. Applies to a value read out of a document and to an

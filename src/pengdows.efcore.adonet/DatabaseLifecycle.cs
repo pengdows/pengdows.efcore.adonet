@@ -69,6 +69,9 @@ public sealed class DatabaseLifecycle
     /// </summary>
     public Action<DbConnection>? ClearPool { get; private init; }
 
+    /// <summary>Resets an in-memory database after the pool has been cleared.</summary>
+    public Action<DbConnection>? ResetInMemoryDatabase { get; private init; }
+
     /// <summary>A database on a server, created and deleted by statements the dialect writes.</summary>
     public static DatabaseLifecycle Server(
         string databaseKeyword,
@@ -92,7 +95,8 @@ public sealed class DatabaseLifecycle
         Func<DbConnectionStringBuilder, bool>? isInMemory = null,
         Action<DbConnection>? clearPool = null,
         Func<DbConnectionStringBuilder, bool>? isLockable = null,
-        bool singleWriter = false)
+        bool singleWriter = false,
+        Action<DbConnection>? resetInMemoryDatabase = null)
         => new(DatabaseStorage.File, pathKeyword)
         {
             CompanionSuffixes = companionSuffixes ?? [],
@@ -100,6 +104,7 @@ public sealed class DatabaseLifecycle
             IsInMemory = isInMemory ?? (_ => false),
             IsLockable = isLockable ?? (_ => true),
             ClearPool = clearPool,
+            ResetInMemoryDatabase = resetInMemoryDatabase,
             SingleWriter = singleWriter
         };
 

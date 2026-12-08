@@ -52,7 +52,7 @@ public class MySqlLegacySnapshotIdentityTests
     [Fact]
     public void A_snapshot_integer_key_generated_on_add_is_not_altered_to_an_identity()
     {
-        using var context = new FamilyContext(new DbContextOptionsBuilder<FamilyContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new FamilyContext(new DbContextOptionsBuilder<FamilyContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
         var source = context.GetService<IModelRuntimeInitializer>().Initialize(((IMutableModel)new PomeloSnapshot().Model).FinalizeModel());
 
         var operations = context.GetService<IMigrationsModelDiffer>()

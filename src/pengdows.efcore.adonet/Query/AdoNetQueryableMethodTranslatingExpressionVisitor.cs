@@ -44,6 +44,108 @@ internal class AdoNetQueryableMethodTranslatingExpressionVisitor : RelationalQue
     protected override QueryableMethodTranslatingExpressionVisitor CreateSubqueryVisitor()
         => new AdoNetQueryableMethodTranslatingExpressionVisitor(this);
 
+    protected override ShapedQueryExpression? TranslateOrderBy(ShapedQueryExpression source, LambdaExpression keySelector, bool ascending)
+    {
+        var translation = TranslateLambdaExpression(source, keySelector);
+        if (translation is null) return null;
+        ThrowIfSqliteOrderingUnsupported(translation);
+        ((SelectExpression)source.QueryExpression).ApplyOrdering(new OrderingExpression(translation, ascending));
+        return source;
+    }
+
+    protected override ShapedQueryExpression? TranslateThenBy(ShapedQueryExpression source, LambdaExpression keySelector, bool ascending)
+    {
+        var translation = TranslateLambdaExpression(source, keySelector);
+        if (translation is null) return null;
+        ThrowIfSqliteOrderingUnsupported(translation);
+        ((SelectExpression)source.QueryExpression).AppendOrdering(new OrderingExpression(translation, ascending));
+        return source;
+    }
+
+    protected override UpdateExpression TranslateExecuteUpdate(
+        ShapedQueryExpression source,
+        IReadOnlyList<ExecuteUpdateSetter> setters)
+    {
+        var update = base.TranslateExecuteUpdate(source, setters);
+        if (update is null)
+        {
+            return null!;
+        }
+
+        var select = update.SelectExpression;
+        if (select.Tables.Count <= 1)
+        {
+            return update;
+        }
+
+        // SQLite cannot reference the UPDATE target from a JOIN's ON clause. Move those predicates to WHERE so the
+        // relational generator can omit the target table from FROM while retaining the same row selection.
+        var targetAlias = update.Table.Alias;
+        var tables = select.Tables.ToList();
+        var predicate = select.Predicate;
+        var changed = false;
+        for (var i = 0; i < tables.Count; i++)
+        {
+            if (tables[i] is InnerJoinExpression join && ContainsColumn(join.JoinPredicate, targetAlias))
+            {
+                predicate = predicate == null ? join.JoinPredicate : _sqlExpressionFactory.AndAlso(predicate, join.JoinPredicate);
+                tables[i] = new CrossJoinExpression(join.Table);
+                changed = true;
+            }
+        }
+
+        if (!changed)
+        {
+            return update;
+        }
+
+        return update.Update(
+            select.Update(tables, predicate, select.GroupBy, select.Having, select.Projection, select.Orderings, select.Offset, select.Limit),
+            update.ColumnValueSetters);
+
+        static bool ContainsColumn(SqlExpression expression, string alias)
+        {
+            var visitor = new TargetAliasVisitor(alias);
+            visitor.Visit(expression);
+            return visitor.Found;
+        }
+    }
+
+    private sealed class TargetAliasVisitor(string alias) : ExpressionVisitor
+    {
+        public bool Found { get; private set; }
+
+        public override Expression? Visit(Expression? node)
+        {
+            if (Found || node is null)
+            {
+                return node;
+            }
+
+            if (node is ColumnExpression column && column.TableAlias == alias)
+            {
+                Found = true;
+                return node;
+            }
+
+            return base.Visit(node);
+        }
+    }
+
+    private void ThrowIfSqliteOrderingUnsupported(SqlExpression expression)
+    {
+        if (_dialect.RejectsOrderingForConvertedValues)
+        {
+            var type = expression.TypeMapping?.Converter?.ProviderClrType ?? expression.TypeMapping?.ClrType ?? expression.Type;
+            if (type == typeof(DateTimeOffset) || type == typeof(TimeSpan) || type == typeof(ulong))
+            {
+                var displayName = type == typeof(ulong) ? "ulong" : type.Name;
+                throw new NotSupportedException($"SQLite cannot order by expressions of type '{displayName}'.");
+            }
+        }
+    }
+
+
     // A collection of structural types inside a JSON column, queried as a table: one row per element, ordered as the array is,
     // each property read from the element's JSON as it is from a JSON column. A collection at a path is read from there first.
     // Behaviour reference (not copied): EF Core's SQLite provider (MIT, .NET Foundation):
@@ -298,6 +400,9 @@ internal class AdoNetQueryableMethodTranslatingExpressionVisitor : RelationalQue
             ? (mapping, array)
             : null;
 
+    private static bool IsScalarCollectionElement(Type type)
+        => !type.IsClass || type == typeof(string) || type == typeof(byte[]);
+
 #pragma warning disable EF1001 // EF's provider-facing SelectExpression constructor, marked internal like the rest of its provider API.
     private ShapedQueryExpression Scalar(ShapedQueryExpression source, SqlExpression translation)
     {
@@ -339,7 +444,65 @@ internal class AdoNetQueryableMethodTranslatingExpressionVisitor : RelationalQue
 
     protected override ShapedQueryExpression? TranslateElementAtOrDefault(ShapedQueryExpression source, Expression index, bool returnDefault)
     {
+        // Keep an index into a JSON primitive collection as a JSON scalar expression. Besides avoiding an
+        // unnecessary json_each subquery, this is the expression EF's ExecuteUpdate pipeline recognizes as
+        // a partial JSON setter target (and it also permits an index computed from the current row).
+        if (!returnDefault
+            && source.QueryExpression is SelectExpression
+            {
+                Tables: [JsonArrayTableExpression jsonArray],
+                Predicate: null,
+                GroupBy: [],
+                Having: null,
+                IsDistinct: false,
+                Orderings: [{ Expression: ColumnExpression { Name: JsonArrayTableExpression.OrdinalColumn } jsonOrdinal, IsAscending: true }],
+                Limit: null,
+                Offset: null
+            } jsonSelect
+            && jsonOrdinal.TableAlias == jsonArray.Alias
+            && IsScalarCollectionElement(source.ShaperExpression.Type)
+            && TranslateExpression(index) is { } translatedIndex)
+        {
+            var projected = source.ShaperExpression is ProjectionBindingExpression binding
+                ? jsonSelect.GetProjection(binding) as ColumnExpression
+                : null;
+            var (jsonColumn, jsonPath) = jsonArray.Json is JsonScalarExpression nestedScalar
+                ? (nestedScalar.Json, nestedScalar.Path.Append(new PathSegment(translatedIndex)).ToArray())
+                : (jsonArray.Json, (IReadOnlyList<PathSegment>)[new PathSegment(translatedIndex)]);
+            var path = new JsonScalarExpression(
+                jsonColumn,
+                jsonPath,
+                projected?.Type ?? JsonArrayTableExpression.ElementType(jsonArray.Json.Type),
+                projected?.TypeMapping ?? jsonArray.ElementTypeMapping,
+                projected?.IsNullable ?? true);
+#pragma warning disable EF1001
+            return source.UpdateQueryExpression(new SelectExpression(path, _sqlAliasManager));
+#pragma warning restore EF1001
+        }
+
+        if (source.QueryExpression is SelectExpression unordered
+            && unordered.Orderings.Count == 0
+            && unordered.Tables is [TableExpression]
+            && source.ShaperExpression is ProjectionBindingExpression)
+        {
+            throw new InvalidOperationException("ElementAtOrDefault requires an ordered relational collection.");
+        }
+        // Relational EF does not define an order for structural collections stored in JSON. Primitive JSON arrays have
+        // ordinal semantics, but applying ElementAt to an owned collection must keep EF's standard translation failure.
+        if (source.ShaperExpression is StructuralTypeShaperExpression
+            || source.QueryExpression is SelectExpression { Tables: [JsonArrayTableExpression] }
+            || QueryCompilationContext.Model.FindEntityType(source.ShaperExpression.Type)?.IsOwned() == true)
+        {
+            if (QueryCompilationContext.Model.FindEntityType(source.ShaperExpression.Type)?.IsOwned() == true)
+            {
+                return null;
+            }
+
+            return base.TranslateElementAtOrDefault(source, index, returnDefault);
+        }
+
         if ((WholeArray(source) is ({ ElementAt: { } elementAt }, var whole))
+            && IsScalarCollectionElement(whole.TypeMapping!.ElementTypeMapping!.ClrType)
             && (TranslateExpression(index) is { } arrayIndex))
         {
             var elementMapping = (RelationalTypeMapping)whole.TypeMapping!.ElementTypeMapping!;
@@ -358,7 +521,7 @@ internal class AdoNetQueryableMethodTranslatingExpressionVisitor : RelationalQue
         if (returnDefault
             && source.QueryExpression is SelectExpression guarded
             && TranslateExpression(index) is { } guardIndex
-            && !(!_dialect.Paging.ComputesLimits
+            && !((!_dialect.SupportsOuterReferencesInDerivedTables || !_dialect.Paging.ComputesLimits)
                 && guardIndex is not (SqlConstantExpression or SqlParameterExpression)
                 && IsOrdinalValues(guarded)))
         {
@@ -374,7 +537,7 @@ internal class AdoNetQueryableMethodTranslatingExpressionVisitor : RelationalQue
             return source;
         }
 
-        if (!_dialect.Paging.ComputesLimits
+        if ((!_dialect.SupportsOuterReferencesInDerivedTables || !_dialect.Paging.ComputesLimits)
             && (source.QueryExpression is SelectExpression
             {
                 Tables: [var table],
@@ -425,11 +588,11 @@ internal class AdoNetQueryableMethodTranslatingExpressionVisitor : RelationalQue
 internal class AdoNetQueryableMethodTranslatingExpressionVisitorFactory(
     QueryableMethodTranslatingExpressionVisitorDependencies dependencies,
     RelationalQueryableMethodTranslatingExpressionVisitorDependencies relationalDependencies,
-    ISqlDialect dialect,
+    IAdoNetDialect dialect,
     ISqlGenerationHelper sqlGenerationHelper)
     : IQueryableMethodTranslatingExpressionVisitorFactory
 {
     public virtual QueryableMethodTranslatingExpressionVisitor Create(QueryCompilationContext queryCompilationContext)
         => new AdoNetQueryableMethodTranslatingExpressionVisitor(
-            dependencies, relationalDependencies, (RelationalQueryCompilationContext)queryCompilationContext, dialect, sqlGenerationHelper);
+            dependencies, relationalDependencies, (RelationalQueryCompilationContext)queryCompilationContext, dialect.Sql, sqlGenerationHelper);
 }

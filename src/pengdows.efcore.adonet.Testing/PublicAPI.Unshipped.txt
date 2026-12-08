@@ -24,6 +24,7 @@ override pengdows.efcore.adonet.Testing.ContainerFixture.InitializeAsync() -> Sy
 override pengdows.efcore.adonet.Testing.GaugeContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 override pengdows.efcore.adonet.Testing.InitialMigration.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder) -> void
 override pengdows.efcore.adonet.Testing.InitialMigration.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder) -> void
+override pengdows.efcore.adonet.Testing.InitialMigration.BuildTargetModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 override pengdows.efcore.adonet.Testing.KeyedContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 override pengdows.efcore.adonet.Testing.LedgerContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 override pengdows.efcore.adonet.Testing.LongNamesContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void

@@ -2,6 +2,7 @@ using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using pengdows.crud.enums;
 using pengdows.crud.fakeDb;
 using pengdows.efcore.adonet;
@@ -66,5 +67,13 @@ public class SqliteUpstreamEntryPointTests
 
         Assert.NotNull(seen);
         Assert.Same(SqliteDialect.Instance, context.GetService<IAdoNetDialect>());
+    }
+
+    [Fact]
+    public void UseNetTopologySuite_is_available_on_the_sqlite_options_builder()
+    {
+        using var context = new BlogContext(Builder().UseSqlite(ConnectionString, options => options.UseNetTopologySuite()).Options);
+
+        Assert.NotNull(context.GetService<IRelationalTypeMappingSource>().FindMapping("GEOMETRY"));
     }
 }

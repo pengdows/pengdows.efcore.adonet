@@ -11,6 +11,17 @@ namespace pengdows.efcore.adonet.sqlite.Tests;
 /// </summary>
 public class SqliteFunctionTranslationTests
 {
+    private sealed class NullableTextRow
+    {
+        public int Id { get; set; }
+        public string? Text { get; set; }
+    }
+
+    private sealed class NullableTextContext(DbContextOptions<NullableTextContext> options) : DbContext(options)
+    {
+        public DbSet<NullableTextRow> Rows => Set<NullableTextRow>();
+    }
+
     private static SampleContext Context()
         => new(new DbContextOptionsBuilder<SampleContext>().UseAdoNetSqlite("Data Source=:memory:").Options);
 
@@ -42,6 +53,10 @@ public class SqliteFunctionTranslationTests
         Assert.Contains("HEX(\"s\".\"Data\")", Sql(s => s.Select(x => EF.Functions.Hex(x.Data))));
         Assert.Contains("UNHEX(\"s\".\"Text\")", Sql(s => s.Select(x => EF.Functions.Unhex(x.Text))));
         Assert.Contains("UNHEX(\"s\".\"Text\", ' -')", Sql(s => s.Select(x => EF.Functions.Unhex(x.Text, " -"))));
+        using var nullableContext = new NullableTextContext(
+            new DbContextOptionsBuilder<NullableTextContext>().UseAdoNetSqlite("Data Source=:memory:").Options);
+        Assert.Contains("UNHEX", nullableContext.Rows.Select(row => row.Text)
+            .Where(text => EF.Functions.Unhex(text!) == null).ToQueryString());
     }
 
     [Fact]
@@ -110,6 +125,44 @@ public class SqliteFunctionTranslationTests
     }
 
     [Fact]
+    public void Date_only_year_and_month_operations_compose_in_filter_predicates()
+    {
+        var sql = Sql(s => s.Where(x => x.Day.AddYears(1).AddMonths(2) > new DateOnly(2025, 1, 1)));
+
+        Assert.Contains("DATE(DATE(\"s\".\"Day\", CAST(1 AS TEXT) || ' years'), CAST(2 AS TEXT) || ' months')", sql);
+    }
+
+    [Fact]
+    public void Date_only_year_extraction_uses_the_shifted_date()
+    {
+        var sql = Sql(s => s.Where(x => x.Day.AddYears(1).Year == 2025));
+
+        Assert.Contains("CAST(STRFTIME('%Y', DATE(\"s\".\"Day\", CAST(1 AS TEXT) || ' years')) AS INTEGER)", sql);
+    }
+
+    [Fact]
+    public void Date_time_components_compose_after_adding_years()
+    {
+        var milliseconds = Sql(s => s.Select(x => x.At.AddYears(1).Millisecond));
+        var timeOfDay = Sql(s => s.Select(x => x.At.AddYears(1).TimeOfDay));
+        var year = Sql(s => s.Select(x => x.At.AddYears(1).Year));
+
+        Assert.Contains("STRFTIME('%f',", milliseconds);
+        Assert.Contains("STRFTIME('%H:%M:%f',", timeOfDay);
+        Assert.Contains("STRFTIME('%Y',", year);
+    }
+
+    [Fact]
+    public void Character_and_integer_conversions_use_sqlite_character_functions()
+    {
+        var toInteger = Sql(s => s.Select(x => (int)(char)x.Long));
+        var toCharacter = Sql(s => s.Select(x => (char)x.Long));
+
+        Assert.Contains("CAST(CAST(\"s\".\"Long\" AS TEXT) AS INTEGER)", toInteger);
+        Assert.Contains("CAST(\"s\".\"Long\" AS TEXT)", toCharacter);
+    }
+
+    [Fact]
     public void A_date_from_a_date_and_time_is_the_date_function()
         => Assert.Contains("DATE(\"s\".\"At\")", Sql(s => s.Select(x => DateOnly.FromDateTime(x.At))));
 
@@ -144,29 +197,50 @@ public class SqliteFunctionTranslationTests
         Assert.Contains("COALESCE(CAST(\"s\".\"Double\" AS TEXT), '')", Sql(s => s.Select(x => x.Double.ToString())));
     }
 
-    // SQLite stores a decimal with NUMERIC affinity: whole values as INTEGER, others as REAL, so comparison, ordering and
-    // aggregates are the database's own and need no functions registered on the connection, where Microsoft's provider stores
-    // decimals as TEXT and registers ef_compare, ef_add and the rest. Two whole values would divide as integers, so a decimal
-    // division is made REAL; SQLite's % truncates its operands to integers, so a fractional remainder is MOD.
+    // Decimal values are stored as TEXT to preserve precision. Comparisons and ordering therefore need a numeric helper and
+    // collation registered on each connection; SQLite's ordinary text comparison gives the wrong result for values like 2 and 10.
     [Fact]
-    public void Decimal_comparison_ordering_and_aggregates_are_native()
+    public void Decimal_comparison_and_ordering_use_exact_decimal_semantics()
     {
         var sql = Sql(s => s.Where(x => x.Decimal > 1.5m).OrderBy(x => x.Decimal).Select(x => x.Decimal + x.Decimal * 2m));
 
-        Assert.Contains("\"s\".\"Decimal\" > 1.5", sql);
-        Assert.Contains("ORDER BY \"s\".\"Decimal\"", sql);
-        Assert.DoesNotContain("ef_", sql, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("COLLATE", sql);
+        Assert.Contains("ef_compare(\"s\".\"Decimal\", 1.5) > 0", sql);
+        Assert.Contains("ORDER BY \"s\".\"Decimal\" COLLATE \"EF_DECIMAL\"", sql);
     }
 
     [Fact]
-    public void Decimal_division_is_real_division()
-        => Assert.Contains("CAST(\"s\".\"Decimal\" AS REAL) / (\"s\".\"Decimal\" - 1.0)", Sql(s => s.Select(x => x.Decimal / (x.Decimal - 1m))));
+    public void Decimal_arithmetic_uses_exact_value_functions()
+    {
+        Assert.Contains("ef_add(\"s\".\"Decimal\", 1.0)", Sql(s => s.Select(x => x.Decimal + 1m)));
+        Assert.Contains("ef_add(\"s\".\"Decimal\", ef_negate(1.0))", Sql(s => s.Select(x => x.Decimal - 1m)));
+        Assert.Contains("ef_multiply(\"s\".\"Decimal\", 2.0)", Sql(s => s.Select(x => x.Decimal * 2m)));
+        Assert.Contains("ef_divide(\"s\".\"Decimal\", 2.0)", Sql(s => s.Select(x => x.Decimal / 2m)));
+        Assert.Contains("ef_negate(\"s\".\"Decimal\")", Sql(s => s.Select(x => -x.Decimal)));
+    }
+
+    [Fact]
+    public void Decimal_aggregates_use_exact_value_functions()
+    {
+        var sql = Sql(s => s.GroupBy(x => x.Flag).Select(group => new
+        {
+            Sum = group.Sum(x => x.Decimal),
+            Average = group.Average(x => x.Decimal),
+            Minimum = group.Min(x => x.Decimal),
+            Maximum = group.Max(x => x.Decimal),
+            DistinctSum = group.Select(x => x.Decimal).Distinct().Sum()
+        }));
+
+        Assert.Contains("ef_sum(\"s\".\"Decimal\")", sql);
+        Assert.Contains("ef_avg(\"s\".\"Decimal\")", sql);
+        Assert.Contains("ef_min(\"s\".\"Decimal\")", sql);
+        Assert.Contains("ef_max(\"s\".\"Decimal\")", sql);
+        Assert.Contains("DISTINCT", sql);
+    }
 
     [Fact]
     public void Fractional_remainder_is_mod()
     {
-        Assert.Contains("MOD(\"s\".\"Decimal\", 2.5)", Sql(s => s.Select(x => x.Decimal % 2.5m)));
+        Assert.Contains("ef_mod(\"s\".\"Decimal\", 2.5)", Sql(s => s.Select(x => x.Decimal % 2.5m)));
         Assert.Contains("MOD(\"s\".\"Double\", 2.5)", Sql(s => s.Select(x => x.Double % 2.5)));
         Assert.Contains("\"s\".\"Long\" % 3", Sql(s => s.Select(x => x.Long % 3)));
     }

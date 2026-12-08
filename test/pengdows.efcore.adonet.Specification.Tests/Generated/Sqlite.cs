@@ -230,7 +230,11 @@ public partial class InheritanceRelationshipsQueryCoreSqliteTest(InheritanceRela
 public partial class JsonQuerySqliteTest(JsonQueryAdoNetTest<SqliteHost>.AdoNetFixture fixture) : JsonQueryAdoNetTest<SqliteHost>(fixture);
 
 [Collection(SingleWriter.Sqlite)]
-public partial class JsonTypesSqliteTest(global::Microsoft.EntityFrameworkCore.NonSharedFixture fixture) : JsonTypesAdoNetTest<SqliteHost>(fixture);
+public partial class JsonTypesSqliteTest(global::Microsoft.EntityFrameworkCore.NonSharedFixture fixture) : global::Microsoft.EntityFrameworkCore.JsonTypesRelationalTestBase(fixture)
+{
+    protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory
+        => AdoNetTestStoreFactory<SqliteHost>.Instance;
+}
 
 [Collection(SingleWriter.Sqlite)]
 public partial class JsonUpdateSqliteTest(JsonUpdateAdoNetTest<SqliteHost>.AdoNetFixture fixture) : JsonUpdateAdoNetTest<SqliteHost>(fixture);
@@ -285,9 +289,6 @@ public partial class MiscellaneousOperatorTranslationsSqliteTest(MiscellaneousOp
 
 [Collection(SingleWriter.Sqlite)]
 public partial class MiscellaneousTranslationsSqliteTest(MiscellaneousTranslationsAdoNetTest<SqliteHost>.AdoNetFixture fixture) : MiscellaneousTranslationsAdoNetTest<SqliteHost>(fixture);
-
-[Collection(SingleWriter.Sqlite)]
-public partial class MonsterFixupSqliteTest(MonsterFixupAdoNetTest<SqliteHost>.AdoNetFixture fixture) : MonsterFixupAdoNetTest<SqliteHost>(fixture);
 
 [Collection(SingleWriter.Sqlite)]
 public partial class MusicStoreSqliteTest(MusicStoreAdoNetTest<SqliteHost>.AdoNetFixture fixture) : MusicStoreAdoNetTest<SqliteHost>(fixture);

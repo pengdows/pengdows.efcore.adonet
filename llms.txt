@@ -26,18 +26,15 @@
 
 ## Databases not supported
 
-- Google Cloud Spanner's native ADO.NET provider (`Google.Cloud.Spanner.Data`) does not satisfy the ADO.NET contract that pengdows.crud and pengdows.efcore.adonet require, as the conformance tests show. Support will be reconsidered when the defects are corrected and verified. Spanner remains supported in pengdows.crud through Npgsql and PGAdapter, using its PostgreSQL interface.
+- Google Cloud Spanner's native ADO.NET provider (`Google.Cloud.Spanner.Data`) does not satisfy the ADO.NET contract that pengdows.crud and pengdows.efcore.adonet require, as the conformance tests show. The defects were reported upstream (googleapis/google-cloud-dotnet #16037, #16041–#16056); the maintainer has not accepted them as proposed: she disputes the contract reading for some, sets a high bar for behavior changes, and asks for production repros. The PRs are awaiting the multi-approver review Google requires, so none has merged. Support will be reconsidered when fixes are merged and verified against production Spanner. Spanner remains supported in pengdows.crud through Npgsql and PGAdapter, using its PostgreSQL interface.
 
 ## Relationship to pengdows.crud
 
-`pengdows.efcore.adonet` is a separate project from [pengdows.crud](https://github.com/pengdows/pengdows.crud). Like EF Core in general, it does not have what makes pengdows.crud different: connection governance (`PoolGovernor`, reader and writer pools, pool protection, reserves, adaptive gates, fairness, backpressure), intent-based routing and read-only enforcement, execution modes (`Standard`, `PreventDatabaseUnload`, `SingleWriter`, `SingleConnection`), tenant database orchestration, the SQL-first `ISqlContainer` and `TableGateway` APIs, `RetryContext`, adaptive load control, and pengdows-specific metrics. Those will not be integrated here: pengdows.crud is a different architecture, and porting them to EF Core would mean rearchitecting EF Core.
+`pengdows.efcore.adonet` and [pengdows.crud](https://github.com/pengdows/pengdows.crud) have different roles. This project improves EF Core provider implementation: it shares ADO.NET integration and keeps database differences in dialect plugins. It preserves EF Core's `DbContext`, LINQ, tracking, transaction, and connection-lifecycle model. It does not include CRUD's coordinated read/write execution policies, connection modes, routing, SQL-first gateways, tenant orchestration, audit resolver, or database/pool metrics. EF Core still provides its own transactions, execution strategies, factories, external connections, set-based DML, raw SQL, and diagnostics; the difference is how those features are coordinated and governed.
 
-What this project takes from pengdows.crud:
+Optional `pengdows.stormgate.EntityFrameworkCore` provides connection admission control through an EF `DbConnectionInterceptor`. A shared `StormGate` bounds concurrent open/in-use connections and applies timeout backpressure. It is separate from the provider foundation and does not provide CRUD's reader/writer governors, writer-aware scheduling, execution modes, or read-only enforcement. The provider foundation also uses `pengdows.crud.fakeDb` only as test infrastructure; it has no runtime dependency on CRUD.
 
-- `pengdows.crud.fakeDb`, for the database-free tests above.
-- `pengdows.stormgate.EntityFrameworkCore`, for optional pool protection: a limit on concurrently open EF Core connections with fail-fast backpressure. It is injected and configured separately; the provider contains no `PoolGovernor` or admission policy.
-
-Standard EF Core logging, diagnostics and framework metrics remain available. Normal ADO.NET driver pooling is not pengdows.crud pool governance.
+See [the detailed EF Core and CRUD comparison](docs/EFCORE-VS-CRUD.md) for the capability matrix and application infrastructure needed to approximate selected CRUD policies around EF Core.
 
 ## Entry points
 

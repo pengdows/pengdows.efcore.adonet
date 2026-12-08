@@ -1,4 +1,6 @@
 using DuckDB.NET.Data;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using MySqlConnector;
@@ -6,6 +8,7 @@ using pengdows.efcore.adonet.duckdb;
 using pengdows.efcore.adonet.flatfile;
 using pengdows.efcore.adonet.Infrastructure;
 using pengdows.efcore.adonet.mysql;
+using pengdows.efcore.adonet.NetTopologySuite;
 using pengdows.efcore.adonet.postgresql;
 using pengdows.efcore.adonet.sqlite;
 using pengdows.efcore.adonet.sqlserver;
@@ -24,6 +27,7 @@ public abstract class ServerHost : IDatabaseHost
     public virtual bool SupportsMultipleActiveReaders => Dialect.Capabilities.SupportsMultipleActiveReadersFor(null);
 
     public virtual bool KeepStoreConnectionOpen => true;
+    public virtual bool DirtyReadsOccur => true;
     public virtual bool SupportsMalformedJsonProperties => true;
     public virtual TimeSpan TemporalResolution => TimeSpan.FromTicks(1);
     public virtual bool KeepsOffsets => true;
@@ -109,6 +113,9 @@ public sealed class SqlServerHost : ServerHost
 
 public sealed class PostgreSqlHost : ServerHost
 {
+    // PostgreSQL accepts ReadUncommitted but implements it as ReadCommitted.
+    public override bool DirtyReadsOccur => false;
+
     // timestamp, time and interval keep microseconds.
     public override TimeSpan TemporalResolution => TimeSpan.FromMicroseconds(1);
 
@@ -204,6 +211,9 @@ public sealed class PostgreSqlHost : ServerHost
 
 public class MySqlHost : ServerHost
 {
+    private const string SingleStoreRootPassword = "SingleStore123!";
+    private static readonly bool UseSingleStore = string.Equals(
+        Environment.GetEnvironmentVariable("PENGDOWS_MYSQL_SERVER"), "SingleStore", StringComparison.OrdinalIgnoreCase);
     // MySQL's JSON type validates documents and canonicalizes duplicate keys, so EF's malformed-document fixture cannot be stored faithfully.
     public override bool SupportsMalformedJsonProperties => false;
     // DATETIME(6) and TIME(6) keep microseconds.
@@ -223,13 +233,13 @@ public class MySqlHost : ServerHost
     public override string CaseInsensitiveCollation => DatabaseCollation;
     public override string CaseSensitiveCollation => "utf8mb4_bin";
 
-    public override UpdateProcedures UpdateProcedures => MySqlUpdateProcedures.Instance;
+    public override UpdateProcedures? UpdateProcedures => UseSingleStore ? null : MySqlUpdateProcedures.Instance;
 
     // As Pomelo's Northwind script defines them; the parameter's collation yields to the column's (as a _bin one does), where
     // the character set's default (utf8mb4_0900_ai_ci) would clash with it. CALL reports no rows affected. Behaviour reference
     // (not copied):
     // https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql/blob/14c2cd558e37c71e7a2fca75e339ef902effdf60/test/EFCore.MySql.FunctionalTests/Northwind.sql
-    public override NorthwindProcedures Procedures { get; } = new(
+    public override NorthwindProcedures? Procedures { get; } = new(
         [
             "CREATE PROCEDURE `Ten Most Expensive Products`() SELECT `ProductName` AS `TenMostExpensiveProducts`, `UnitPrice` "
             + "FROM `Products` ORDER BY `UnitPrice` DESC LIMIT 10",
@@ -243,17 +253,63 @@ public class MySqlHost : ServerHost
         CallRowsAffected: 0);
 
     private static readonly RunContainer Container = new(() => new MySqlBuilder("mysql:8.4").Build());
+    private static readonly Lazy<IContainer> SingleStoreContainer = new(StartSingleStore);
 
-    protected virtual string ContainerConnectionString => Container.ConnectionString;
+    protected virtual string ContainerConnectionString => UseSingleStore ? SingleStoreConnectionString() : Container.ConnectionString;
 
     // The character set's case-insensitive collation, which the test databases take.
-    protected virtual string DatabaseCollation => "utf8mb4_0900_ai_ci";
+    protected virtual string DatabaseCollation => UseSingleStore ? "utf8mb4_general_ci" : "utf8mb4_0900_ai_ci";
 
     // Root, so each test store can have its own database.
     protected override string AdminConnectionString
         => new MySqlConnectionStringBuilder(ContainerConnectionString) { UserID = "root", Database = "" }.ConnectionString;
 
-    public override IAdoNetDialect Dialect => MySqlDialect.Instance;
+    public override IAdoNetDialect Dialect => UseSingleStore ? MySqlDialect.SingleStore : MySqlDialect.Instance;
+
+
+    private static IContainer StartSingleStore()
+    {
+        var container = new ContainerBuilder("singlestore/cluster-in-a-box:latest")
+            .WithEnvironment("ROOT_PASSWORD", SingleStoreRootPassword)
+            .WithEnvironment("START_AFTER_INIT", "Y")
+            .WithPortBinding(3306, true)
+            .Build();
+        container.StartAsync().GetAwaiter().GetResult();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => container.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        return container;
+    }
+
+    private static string SingleStoreConnectionString()
+    {
+        var container = SingleStoreContainer.Value;
+        var connectionString = new MySqlConnectionStringBuilder
+        {
+            Server = container.Hostname,
+            Port = container.GetMappedPublicPort(3306),
+            UserID = "root",
+            Password = SingleStoreRootPassword,
+            AllowPublicKeyRetrieval = true,
+            ConnectionTimeout = 2
+        }.ConnectionString;
+
+        Exception? last = null;
+        for (var attempt = 0; attempt < 30; attempt++)
+        {
+            try
+            {
+                using var connection = new MySqlConnection(connectionString);
+                connection.Open();
+                return connectionString;
+            }
+            catch (Exception exception)
+            {
+                last = exception;
+                Thread.Sleep(TimeSpan.FromSeconds(2));
+            }
+        }
+
+        throw new InvalidOperationException("SingleStore never became ready to accept connections.", last);
+    }
 
     // Keep MySQL's default utf8mb4_0900_ai_ci collation. The shared tests request utf8mb4_bin explicitly when they need
     // ordinal comparison; this is also how Pomelo's Northwind database is configured. Behaviour reference (not copied):
@@ -324,6 +380,8 @@ public sealed class MariaDbHost : MySqlHost
 /// <summary>An embedded database: a file or folder per test store, under one temporary directory for the run.</summary>
 public abstract class FileHost : IDatabaseHost
 {
+    public virtual bool UsesNetTopologySuite => Dialect.Sql.Spatial != null;
+    public virtual bool DirtyReadsOccur => true;
     public virtual bool KeepStoreConnectionOpen => false;
     public virtual bool SupportsMalformedJsonProperties => true;
     public virtual TimeSpan TemporalResolution => TimeSpan.FromTicks(1);
@@ -348,6 +406,19 @@ public abstract class FileHost : IDatabaseHost
 public sealed class SqliteHost : FileHost
 {
     public override IAdoNetDialect Dialect => SqliteDialect.Instance;
+    public override bool DirtyReadsOccur => false;
+
+    // EF's SQLite functional store keeps its shared connection open between contexts, which lets the
+    // transaction and interception specifications begin a transaction on that connection directly.
+    public override bool KeepStoreConnectionOpen => true;
+
+    public override string? NonDefaultCollation => "RTRIM";
+    public override string? CaseInsensitiveCollation => "NOCASE";
+    public override string? CaseSensitiveCollation => "BINARY";
+
+    // Microsoft.Data.Sqlite's bundled SQLite and the system libsqlite3 that mod_spatialite links are two libraries in one
+    // process: loading the module corrupts the schema work (SQL logic error, then a crash). The spatial tests run in their own project.
+    public override bool UsesNetTopologySuite => false;
 
     public override string ConnectionStringFor(string database) => $"Data Source={Path.Combine(Root, database + ".db")}";
 
@@ -360,11 +431,46 @@ public sealed class SqliteHost : FileHost
 
     public override DbConnection CreateConnection(string connectionString) => new SqliteConnection(connectionString);
 
+    // PENGDOWS_SQLITE_REFERENCE=microsoft runs the same suite on Microsoft's SQLite provider (the reference baseline).
+    public static bool UsesMicrosoftReference =>
+        string.Equals(Environment.GetEnvironmentVariable("PENGDOWS_SQLITE_REFERENCE"), "microsoft", StringComparison.OrdinalIgnoreCase);
+
+    // Microsoft's package is referenced for runtime only (ExcludeAssets=compile): its UseSqlite extensions share a namespace
+    // and signatures with pengdows's, so a compile-time reference to both is ambiguous. Reflection reaches the reference.
+    private static readonly Lazy<Type> MicrosoftSqliteExtensions = new(() =>
+        Type.GetType("Microsoft.EntityFrameworkCore.SqliteDbContextOptionsBuilderExtensions, Microsoft.EntityFrameworkCore.Sqlite", throwOnError: true)!);
+
+    private static DbContextOptionsBuilder UseMicrosoftSqlite(DbContextOptionsBuilder builder, object connectionOrString)
+    {
+        var wanted = connectionOrString is string ? typeof(string) : typeof(DbConnection);
+        var method = MicrosoftSqliteExtensions.Value.GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Single(m => m.Name == "UseSqlite" && !m.IsGenericMethodDefinition && m.GetParameters().Length == 3
+                && m.GetParameters()[0].ParameterType == typeof(DbContextOptionsBuilder)
+                && m.GetParameters()[1].ParameterType == wanted);
+        return (DbContextOptionsBuilder)method.Invoke(null, new object?[] { builder, connectionOrString, null })!;
+    }
+
+    public static IServiceCollection AddMicrosoftSqliteServices(IServiceCollection services)
+    {
+        var assembly = Assembly.Load("Microsoft.EntityFrameworkCore.Sqlite");
+        var method = assembly.GetTypes()
+            .Where(t => t.IsAbstract && t.IsSealed)
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static))
+            .Single(m => m.Name == "AddEntityFrameworkSqlite" && m.GetParameters().Length == 1);
+        return (IServiceCollection)method.Invoke(null, new object?[] { services })!;
+    }
+
     public override DbContextOptionsBuilder UseProvider(DbContextOptionsBuilder builder, string connectionString, Action<AdoNetDbContextOptionsBuilder> configure)
-        => builder.UseAdoNetSqlite(connectionString, configure);
+        => UsesMicrosoftReference
+            ? UseMicrosoftSqlite(builder.ConfigureWarnings(w => w.Log(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.AmbientTransactionWarning)), connectionString)
+            : builder.ConfigureWarnings(w => w.Log(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.AmbientTransactionWarning))
+                .UseAdoNetSqlite(connectionString, configure);
 
     public override DbContextOptionsBuilder UseProvider(DbContextOptionsBuilder builder, DbConnection connection, Action<AdoNetDbContextOptionsBuilder> configure)
-        => builder.UseAdoNetSqlite(connection, contextOwnsConnection: false, configure);
+        => UsesMicrosoftReference
+            ? UseMicrosoftSqlite(builder.ConfigureWarnings(w => w.Log(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.AmbientTransactionWarning)), connection)
+            : builder.ConfigureWarnings(w => w.Log(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.AmbientTransactionWarning))
+                .UseAdoNetSqlite(connection, contextOwnsConnection: false, configure);
 }
 
 public sealed class DuckDbHost : FileHost

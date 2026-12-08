@@ -20,7 +20,7 @@ public class MySqlForeignMigrationAnnotationTests
 
     private static string Sql(params MigrationOperation[] operations)
     {
-        using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
         return string.Join("\n", context.GetService<IMigrationsSqlGenerator>().Generate(operations).Select(c => c.CommandText));
     }
 

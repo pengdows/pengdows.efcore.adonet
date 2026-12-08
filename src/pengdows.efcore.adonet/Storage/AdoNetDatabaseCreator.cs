@@ -102,6 +102,8 @@ internal class AdoNetDatabaseCreator(
     {
         var lifecycle = Lifecycle;
         var target = Connection.ConnectionString;
+        var dbConnection = Connection.DbConnection;
+        var inMemory = lifecycle.Storage != DatabaseStorage.Server && lifecycle.IsInMemory(Builder());
         ClearPool(lifecycle);
         if (lifecycle.Storage == DatabaseStorage.Server)
         {
@@ -111,13 +113,15 @@ internal class AdoNetDatabaseCreator(
             return;
         }
 
-        DeleteFromDisk(lifecycle);
+        DeleteFromDisk(lifecycle, dbConnection, inMemory);
     }
 
     public override async Task DeleteAsync(CancellationToken cancellationToken = default)
     {
         var lifecycle = Lifecycle;
         var target = Connection.ConnectionString;
+        var dbConnection = Connection.DbConnection;
+        var inMemory = lifecycle.Storage != DatabaseStorage.Server && lifecycle.IsInMemory(Builder());
         ClearPool(lifecycle);
         if (lifecycle.Storage == DatabaseStorage.Server)
         {
@@ -127,7 +131,7 @@ internal class AdoNetDatabaseCreator(
             return;
         }
 
-        DeleteFromDisk(lifecycle);
+        DeleteFromDisk(lifecycle, dbConnection, inMemory);
     }
 
     private bool CanOpen()
@@ -245,10 +249,11 @@ internal class AdoNetDatabaseCreator(
         }
     }
 
-    private void DeleteFromDisk(DatabaseLifecycle lifecycle)
+    private void DeleteFromDisk(DatabaseLifecycle lifecycle, DbConnection? dbConnection = null, bool? inMemory = null)
     {
-        if (lifecycle.IsInMemory(Builder()))
+        if (inMemory ?? lifecycle.IsInMemory(Builder()))
         {
+            lifecycle.ResetInMemoryDatabase?.Invoke(dbConnection ?? Connection.DbConnection);
             return;
         }
 

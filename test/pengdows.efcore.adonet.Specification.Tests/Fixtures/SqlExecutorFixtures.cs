@@ -47,7 +47,7 @@ public abstract partial class SqlExecutorAdoNetTest<THost>
         protected override void OnModelCreating(ModelBuilder modelBuilder, DbContext context)
         {
             base.OnModelCreating(modelBuilder, context);
-            NorthwindCanonicalSchema.Configure(modelBuilder);
+            NorthwindCanonicalSchema.Configure(modelBuilder, new THost() is not SqliteHost);
             NorthwindProcedureSeeding.MapResults(modelBuilder);
         }
     }

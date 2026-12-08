@@ -45,6 +45,12 @@ public static class SpatialiteLoader
     {
         ArgumentNullException.ThrowIfNull(connection);
 
+        if (connection is SqliteConnection sqlite)
+        {
+            sqlite.LoadExtension("mod_spatialite");
+            return;
+        }
+
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT load_extension('mod_spatialite');";
         command.ExecuteNonQuery();

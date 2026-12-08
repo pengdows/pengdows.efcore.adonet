@@ -5,6 +5,13 @@ namespace pengdows.efcore.adonet.Specification.Tests;
 /// <summary>Everything database-specific the base suite needs: where an empty database comes from, and how a context uses it.</summary>
 public interface IDatabaseHost
 {
+    /// <summary>
+    ///     Whether the suite registers NetTopologySuite's spatial services. Dialects with spatial support do, unless the host
+    ///     says otherwise: SQLite's spatial tests load SpatiaLite, and its module must come from the same SQLite library as the
+    ///     driver (see the spatialite project), which the suite's bundled SQLite is not.
+    /// </summary>
+    bool UsesNetTopologySuite => Dialect.Sql.Spatial != null;
+
     /// <summary>A connection string for the named database, which <see cref="CreateEmptyDatabaseAsync" /> made.</summary>
     string ConnectionStringFor(string database);
 
@@ -57,11 +64,15 @@ public interface IDatabaseHost
     /// <summary>Whether the shared store keeps its connection open after initialization.</summary>
     bool KeepStoreConnectionOpen { get; }
 
+    /// <summary>Whether the database permits one connection to observe another transaction's uncommitted writes.</summary>
+    bool DirtyReadsOccur => true;
+
     /// <summary>
     ///     Whether a connection can hold a second open reader while the first is still being read: the dialect's capability, as
     ///     this host's connections are opened. False by default, which is the one-reader-per-connection rule.
     /// </summary>
     bool SupportsMultipleActiveReaders => Dialect.Capabilities.SupportsMultipleActiveReadersFor(null);
+
 
     /// <summary>Whether the store can retain the malformed JSON documents used by EF's bad-property tests.</summary>
     bool SupportsMalformedJsonProperties => true;

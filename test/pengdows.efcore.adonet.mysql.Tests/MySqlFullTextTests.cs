@@ -28,9 +28,10 @@ public abstract class MySqlFullTextTests<TFixture>(TFixture fixture) : IClassFix
         await using var context = Context();
         await context.Database.EnsureCreatedAsync(Ct);
         context.AddRange(
-            new Article { Title = "Tuning databases for speed" },
-            new Article { Title = "Cooking with cast iron" },
-            new Article { Title = "Database indexes explained" });
+            new Article { Title = "Tuning databases for speed", Body = "" },
+            new Article { Title = "Cooking with cast iron", Body = "" },
+            new Article { Title = "Database indexes explained", Body = "" },
+            new Article { Title = "Advanced guide", Body = "database tuning" });
         await context.SaveChangesAsync(Ct);
     }
 
@@ -70,10 +71,30 @@ public abstract class MySqlFullTextTests<TFixture>(TFixture fixture) : IClassFix
         Assert.True(relevance[1] > 0);
     }
 
+    [Fact]
+    public async Task A_boolean_search_matches_and_scores_multiple_indexed_columns()
+    {
+        await using var context = Context();
+        var matchesQuery = context.Articles.Where(article => EF.Functions.IsMatch(
+            new[] { article.Title, article.Body }, "+database", MySqlMatchSearchMode.Boolean));
+        var sql = matchesQuery.ToQueryString();
+        var matches = await matchesQuery.OrderBy(article => article.Id).Select(article => article.Id).ToListAsync(Ct);
+        var scores = await context.Articles
+            .OrderBy(article => article.Id)
+            .Select(article => EF.Functions.Match(new[] { article.Title, article.Body }, "+database", MySqlMatchSearchMode.Boolean))
+            .ToListAsync(Ct);
+
+        Assert.Contains("MATCH (`a`.`Title`, `a`.`Body`) AGAINST", sql);
+        Assert.Equal(2, matches.Count);
+        Assert.True(scores[2] > 0);
+        Assert.True(scores[3] > 0);
+    }
+
     public sealed class Article
     {
         public int Id { get; set; }
         public string Title { get; set; } = "";
+        public string Body { get; set; } = "";
     }
 
     public sealed class ArticleContext(DbContextOptions<ArticleContext> options) : DbContext(options)
@@ -84,7 +105,9 @@ public abstract class MySqlFullTextTests<TFixture>(TFixture fixture) : IClassFix
             => modelBuilder.Entity<Article>(b =>
             {
                 b.Property(a => a.Title).HasMaxLength(200);
+                b.Property(a => a.Body).HasMaxLength(200);
                 b.HasIndex(a => a.Title).IsFullText();
+                b.HasIndex(a => new { a.Title, a.Body }).IsFullText();
             });
     }
 }

@@ -87,7 +87,7 @@ public class SqliteFunctionExecutionTests
         _db.Returns([2.5m]);
 
         Assert.Equal(2.5m, await context.Samples.Select(x => x.Decimal / divisor).SingleAsync(Ct));
-        Assert.Contains("CAST(\"s\".\"Decimal\" AS REAL) / @divisor", Assert.Single(_db.Commands));
+        Assert.Contains("ef_divide(\"s\".\"Decimal\", @divisor)", Assert.Single(_db.Commands));
         Assert.Contains("@divisor='4'", Assert.Single(_db.Parameters));
     }
 
@@ -102,6 +102,32 @@ public class SqliteFunctionExecutionTests
 
         Assert.Equal([3], ids);
         Assert.Contains("(\"s\".\"Text\" REGEXP @pattern)", Assert.Single(_db.Commands));
+    }
+
+    [Fact]
+    public void A_precompiled_regex_query_translates_and_binds_its_pattern()
+    {
+        using var context = Context();
+        var compiled = EF.CompileQuery((SampleContext db, string pattern)
+            => db.Samples.Where(x => System.Text.RegularExpressions.Regex.IsMatch(x.Text, pattern)).Select(x => x.Id));
+        _db.Returns([11]);
+
+        Assert.Equal([11], compiled(context, "^pre.*$").ToList());
+        Assert.Contains("REGEXP @pattern", Assert.Single(_db.Commands));
+        Assert.Contains("@pattern='^pre.*$'", Assert.Single(_db.Parameters));
+    }
+
+    [Fact]
+    public void A_precompiled_glob_query_translates_and_binds_its_pattern()
+    {
+        using var context = Context();
+        var compiled = EF.CompileQuery((SampleContext db, string pattern)
+            => db.Samples.Where(x => EF.Functions.Glob(x.Text, pattern)).Select(x => x.Id));
+        _db.Returns([12]);
+
+        Assert.Equal([12], compiled(context, "pre*").ToList());
+        Assert.Contains("GLOB @pattern", Assert.Single(_db.Commands));
+        Assert.Contains("@pattern='pre*'", Assert.Single(_db.Parameters));
     }
 
     /// <summary>

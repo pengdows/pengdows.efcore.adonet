@@ -11,7 +11,7 @@ namespace pengdows.efcore.adonet.Infrastructure;
 ///     Behaviour reference (not copied): EF Core's SQLite provider (MIT, .NET Foundation):
 ///     https://github.com/dotnet/efcore/blob/v10.0.11/src/EFCore.Sqlite.Core/Infrastructure/Internal/SqliteModelValidator.cs
 /// </summary>
-internal sealed class AdoNetModelValidator(
+internal class AdoNetModelValidator(
     ModelValidatorDependencies dependencies,
     RelationalModelValidatorDependencies relationalDependencies,
     IAdoNetDialect dialect)
@@ -19,6 +19,11 @@ internal sealed class AdoNetModelValidator(
 {
     public override void Validate(IModel model, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger)
     {
+        if (dialect.Sql.SchemaMappingBehavior == SchemaMappingBehavior.Throw)
+        {
+            ValidateNoSchemas(model);
+        }
+
         if (!dialect.Sql.SupportsStoredProcedures)
         {
             ValidateNoStoredProcedures(model);
@@ -30,6 +35,23 @@ internal sealed class AdoNetModelValidator(
         }
 
         base.Validate(model, logger);
+    }
+
+    private void ValidateNoSchemas(IModel model)
+    {
+        var hasDefaultSchema = model.GetDefaultSchema() is not null;
+        var schemaEntity = model.GetEntityTypes().FirstOrDefault(entity =>
+            entity.GetTableName() is not null && entity.GetSchema() is not null);
+        if (!hasDefaultSchema && schemaEntity is null)
+        {
+            return;
+        }
+
+        var detail = hasDefaultSchema
+            ? $"model default schema '{model.GetDefaultSchema()}'"
+            : $"schema '{schemaEntity!.GetSchema()}' on entity '{schemaEntity!.DisplayName()}'";
+        throw new InvalidOperationException(
+            $"Dialect '{dialect.Name}' does not support schemas; {detail} is configured. Choose Ignore or Translate schema behavior to map it.");
     }
 
     // Tables that refer to one another in a cycle: a cycle's keys can't be declared where the database declares a key only in

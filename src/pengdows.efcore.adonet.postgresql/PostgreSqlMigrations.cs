@@ -50,6 +50,54 @@ internal sealed class PostgreSqlMigrationsSqlGenerator(MigrationsSqlGeneratorDep
         {
             ApplyTsVectorColumnSql(operation);
             ApplyTsVectorColumnSql(operation.OldColumn);
+
+            if ((operation.ComputedColumnSql != operation.OldColumn.ComputedColumnSql)
+                || (operation.IsStored != operation.OldColumn.IsStored))
+            {
+                var table = model?.GetRelationalModel().FindTable(operation.Table, operation.Schema);
+                var column = table?.Columns.FirstOrDefault(c => c.Name == operation.Name);
+                var indexes = column is null
+                    ? []
+                    : column.Table.Indexes.Where(index => index.Columns.Contains(column)).ToArray();
+                var drop = new DropColumnOperation { Schema = operation.Schema, Table = operation.Table, Name = operation.Name };
+                if (column is not null)
+                {
+                    drop.AddAnnotations(column.GetAnnotations());
+                }
+
+                Generate(drop, model, builder);
+                var add = new AddColumnOperation
+                {
+                    Schema = operation.Schema,
+                    Table = operation.Table,
+                    Name = operation.Name,
+                    ClrType = operation.ClrType,
+                    ColumnType = operation.ColumnType,
+                    IsUnicode = operation.IsUnicode,
+                    IsFixedLength = operation.IsFixedLength,
+                    MaxLength = operation.MaxLength,
+                    Precision = operation.Precision,
+                    Scale = operation.Scale,
+                    IsRowVersion = operation.IsRowVersion,
+                    IsNullable = operation.IsNullable,
+                    DefaultValue = operation.DefaultValue,
+                    DefaultValueSql = operation.DefaultValueSql,
+                    ComputedColumnSql = operation.ComputedColumnSql,
+                    IsStored = operation.IsStored,
+                    Comment = operation.Comment,
+                    Collation = operation.Collation
+                };
+                add.AddAnnotations(operation.GetAnnotations());
+                Generate(add, model, builder);
+
+                foreach (var index in indexes)
+                {
+                    Generate(CreateIndexOperation.CreateFrom(index), model, builder);
+                }
+
+                return;
+            }
+
             base.Generate(operation, model, builder);
             if (operation.Comment != operation.OldColumn.Comment)
             {
@@ -104,12 +152,13 @@ internal sealed class PostgreSqlMigrationsSqlGenerator(MigrationsSqlGeneratorDep
         IModel? model,
         MigrationCommandListBuilder builder)
     {
-        ApplyTsVectorColumnSql(operation);
-        base.ColumnDefinition(schema, table, name, operation, model, builder);
         if ((operation.ComputedColumnSql != null) && (operation.IsStored != true))
         {
-            builder.Append(" STORED");
+            throw new NotSupportedException("PostgreSQL supports only stored generated columns; set the computed column's stored option to true.");
         }
+
+        ApplyTsVectorColumnSql(operation);
+        base.ColumnDefinition(schema, table, name, operation, model, builder);
     }
 
     // GENERATED ALWAYS or BY DEFAULT AS IDENTITY, with the sequence's options.

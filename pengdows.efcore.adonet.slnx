@@ -9,6 +9,7 @@
     <Project Path="src/pengdows.efcore.adonet.mysql/pengdows.efcore.adonet.mysql.csproj" />
     <Project Path="src/pengdows.efcore.adonet.flatfile/pengdows.efcore.adonet.flatfile.csproj" />
     <Project Path="src/pengdows.efcore.adonet.NetTopologySuite/pengdows.efcore.adonet.NetTopologySuite.csproj" />
+    <Project Path="src/pengdows.efcore.adonet.sqlite.NetTopologySuite/pengdows.efcore.adonet.sqlite.NetTopologySuite.csproj" />
     <Project Path="src/pengdows.efcore.adonet.mysql.NetTopologySuite/pengdows.efcore.adonet.mysql.NetTopologySuite.csproj" />
     <Project Path="src/pengdows.efcore.adonet.mysql.Json.Microsoft/pengdows.efcore.adonet.mysql.Json.Microsoft.csproj" />
     <Project Path="src/pengdows.efcore.adonet.mysql.Json.Newtonsoft/pengdows.efcore.adonet.mysql.Json.Newtonsoft.csproj" />
@@ -17,6 +18,7 @@
     <Project Path="test/pengdows.efcore.adonet.Tests/pengdows.efcore.adonet.Tests.csproj" />
     <Project Path="test/pengdows.efcore.adonet.Specification.Tests/pengdows.efcore.adonet.Specification.Tests.csproj" />
     <Project Path="test/pengdows.efcore.adonet.sqlite.Tests/pengdows.efcore.adonet.sqlite.Tests.csproj" />
+    <Project Path="test/pengdows.efcore.adonet.spatialite.Tests/pengdows.efcore.adonet.spatialite.Tests.csproj" />
     <Project Path="test/pengdows.efcore.adonet.duckdb.Tests/pengdows.efcore.adonet.duckdb.Tests.csproj" />
     <Project Path="test/pengdows.efcore.adonet.postgresql.Tests/pengdows.efcore.adonet.postgresql.Tests.csproj" />
     <Project Path="test/pengdows.efcore.adonet.sqlserver.Tests/pengdows.efcore.adonet.sqlserver.Tests.csproj" />

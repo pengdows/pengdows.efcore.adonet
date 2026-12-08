@@ -95,19 +95,56 @@ public partial class AdoNetQuerySqlGenerator
         _unionOperand = operand;
         try
         {
-            if (operand.Tables is not [ValuesExpression { RowValues.Count: > 1 }])
+            var wrap = (TryUnwrapBareSetOperation(operand, out var nestedSetOperation)
+                    && nestedSetOperation is not null
+                    && (nestedSetOperation is ExceptExpression
+                        || nestedSetOperation.GetType() != setOperation.GetType()
+                        || nestedSetOperation.IsDistinct != setOperation.IsDistinct))
+                || operand.Tables is [ValuesExpression { RowValues.Count: > 1 }];
+
+            if (!wrap)
             {
                 base.GenerateSetOperationOperand(setOperation, operand);
                 return;
             }
 
-            Sql.Append("(");
-            base.GenerateSetOperationOperand(setOperation, operand);
-            Sql.Append(")");
+            // SQLite rejects parentheses directly around compound SELECT operands. A derived SELECT preserves the
+            // grouping required for nested set operations and multi-row VALUES operands.
+            Sql.Append("SELECT * FROM (").AppendLine();
+            Visit(operand);
+
+            Sql.AppendLine().Append(") AS __set_operand");
         }
         finally
         {
             _unionOperand = previous;
+        }
+
+        static bool TryUnwrapBareSetOperation(SelectExpression selectExpression, out SetOperationBase? nested)
+        {
+            if (selectExpression is
+                {
+                    Tables: [SetOperationBase innerSetOperation],
+                    Predicate: null,
+                    GroupBy: [],
+                    Having: null,
+                    IsDistinct: false,
+                    Limit: null,
+                    Offset: null,
+                    Orderings: []
+                }
+                && selectExpression.Projection.Count == innerSetOperation.Source1.Projection.Count
+                && selectExpression.Projection.Select((projection, index) => projection.Expression is ColumnExpression column
+                        && column.TableAlias == innerSetOperation.Alias
+                        && column.Name == innerSetOperation.Source1.Projection[index].Alias)
+                    .All(static bare => bare))
+            {
+                nested = innerSetOperation;
+                return true;
+            }
+
+            nested = null;
+            return false;
         }
     }
 }

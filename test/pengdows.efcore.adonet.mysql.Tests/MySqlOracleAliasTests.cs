@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 
 namespace pengdows.efcore.adonet.mysql.Tests;
 
@@ -12,7 +13,7 @@ namespace pengdows.efcore.adonet.mysql.Tests;
 ///     UseMySQLAutoIncrementColumn, the MySQLCharset and MySQLCollation attributes, Match with MySQLMatchSearchMode, and the
 ///     metadata Get/Set extensions. Each forwards to this provider's own API. SQL shape and fakeDb. Provider-only.
 /// </summary>
-public class MySqlOracleAliasTests
+public class MySqlOracleAliasTests(MySqlFixture fixture) : IClassFixture<MySqlFixture>
 {
     private static CancellationToken Ct
         => TestContext.Current.CancellationToken;
@@ -72,7 +73,7 @@ public class MySqlOracleAliasTests
         }
     }
 
-    private static BookContext Context(Action<DbContextOptionsBuilder> configure)
+    private BookContext Context(Action<DbContextOptionsBuilder> configure)
     {
         var builder = new DbContextOptionsBuilder<BookContext>().AllowManyDialects();
         configure(builder);
@@ -82,13 +83,30 @@ public class MySqlOracleAliasTests
     [Fact]
     public void Use_mysql_with_a_connection_string_or_none_is_mysql()
     {
-        using var withString = Context(o => o.UseMySQL("Server=localhost"));
+        using var withString = Context(o => o.UseMySQL(fixture.ConnectionString));
         using var withNone = Context(o => o.UseMySQL());
-        using var generic = new BookContext(new DbContextOptionsBuilder<BookContext>().AllowManyDialects().UseMySQL("Server=localhost").Options);
+        using var generic = new BookContext(new DbContextOptionsBuilder<BookContext>().AllowManyDialects().UseMySQL(fixture.ConnectionString).Options);
 
         Assert.Same(MySqlDialect.Instance, withString.GetService<IAdoNetDialect>());
         Assert.Same(MySqlDialect.Instance, withNone.GetService<IAdoNetDialect>());
         Assert.True(generic.Database.IsMySql());
+    }
+
+    [Fact]
+    public void Use_mysql_accepts_data_sources_and_provider_factories()
+    {
+        using var dataSource = new MySqlDataSourceBuilder("Server=localhost").Build();
+        using var withDataSource = Context(o => o.UseMySQL(dataSource));
+        using var withFactory = Context(o => o.UseMySQL(MySqlConnectorFactory.Instance, "Server=localhost"));
+        using var genericWithDataSource = new BookContext(
+            new DbContextOptionsBuilder<BookContext>().AllowManyDialects().UseMySQL(dataSource).Options);
+        using var genericWithFactory = new BookContext(
+            new DbContextOptionsBuilder<BookContext>().AllowManyDialects().UseMySQL(MySqlConnectorFactory.Instance, "Server=localhost").Options);
+
+        Assert.Same(MySqlDialect.Instance, withDataSource.GetService<IAdoNetDialect>());
+        Assert.Same(MySqlDialect.Instance, withFactory.GetService<IAdoNetDialect>());
+        Assert.Same(MySqlDialect.Instance, genericWithDataSource.GetService<IAdoNetDialect>());
+        Assert.Same(MySqlDialect.Instance, genericWithFactory.GetService<IAdoNetDialect>());
     }
 
     [Fact]
@@ -108,9 +126,9 @@ public class MySqlOracleAliasTests
     [Fact]
     public void Enable_retry_on_failure_takes_oracles_overloads()
     {
-        using var none = Context(o => o.UseMySQL("Server=localhost", m => m.EnableRetryOnFailure()));
-        using var count = Context(o => o.UseMySQL("Server=localhost", m => m.EnableRetryOnFailure(3)));
-        using var numbers = Context(o => o.UseMySQL("Server=localhost", m => m.EnableRetryOnFailure(3, TimeSpan.FromSeconds(2), new List<int> { 1205 })));
+        using var none = Context(o => o.UseMySQL(fixture.ConnectionString, m => m.EnableRetryOnFailure()));
+        using var count = Context(o => o.UseMySQL(fixture.ConnectionString, m => m.EnableRetryOnFailure(3)));
+        using var numbers = Context(o => o.UseMySQL(fixture.ConnectionString, m => m.EnableRetryOnFailure(3, TimeSpan.FromSeconds(2), new List<int> { 1205 })));
 
         Assert.True(none.Database.CreateExecutionStrategy().RetriesOnFailure);
         Assert.True(count.Database.CreateExecutionStrategy().RetriesOnFailure);
@@ -131,7 +149,7 @@ public class MySqlOracleAliasTests
     public void Add_mysql_server_registers_the_context_and_add_entity_framework_mysql_the_provider()
     {
         var services = new ServiceCollection();
-        services.AddMySQLServer<BookContext>("Server=localhost", m => m.EnableRetryOnFailure(), o => o.EnableSensitiveDataLogging().AllowManyDialects());
+        services.AddMySQLServer<BookContext>(fixture.ConnectionString, m => m.EnableRetryOnFailure(), o => o.EnableSensitiveDataLogging().AllowManyDialects());
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
         var internalServices = new ServiceCollection().AddEntityFrameworkMySQL().BuildServiceProvider();
@@ -140,9 +158,9 @@ public class MySqlOracleAliasTests
         Assert.Same(MySqlDialect.Instance, internalServices.GetService<IAdoNetDialect>());
     }
 
-    private static string Script()
+    private string Script()
     {
-        using var context = Context(o => o.UseMySQL("Server=localhost"));
+        using var context = Context(o => o.UseMySQL(fixture.ConnectionString));
         return context.Database.GenerateCreateScript();
     }
 
@@ -197,7 +215,7 @@ public class MySqlOracleAliasTests
     [Fact]
     public void Metadata_extensions_get_and_set_the_same_annotations()
     {
-        using var context = Context(o => o.UseMySQL("Server=localhost"));
+        using var context = Context(o => o.UseMySQL(fixture.ConnectionString));
         var model = context.GetService<IDesignTimeModel>().Model;
         var book = model.FindEntityType(typeof(Book))!;
         var tag = model.FindEntityType(typeof(Tag))!;
@@ -211,7 +229,7 @@ public class MySqlOracleAliasTests
         Assert.True(summaryIndex.IsFullText());
         Assert.Null(summaryIndex.IsSpatial());
         Assert.Equal(MySQLValueGenerationStrategy.IdentityColumn, book.FindProperty(nameof(Book.Serial))!.GetValueGenerationStrategy());
-        Assert.Null(book.FindProperty(nameof(Book.Pages))!.GetValueGenerationStrategy());
+        Assert.Equal(MySQLValueGenerationStrategy.None, book.FindProperty(nameof(Book.Pages))!.GetValueGenerationStrategy());
         Assert.True(book.FindProperty(nameof(Book.Serial))!.IsCompatibleAutoIncrementColumn());
         Assert.False(book.FindProperty(nameof(Book.Title))!.IsCompatibleAutoIncrementColumn());
 

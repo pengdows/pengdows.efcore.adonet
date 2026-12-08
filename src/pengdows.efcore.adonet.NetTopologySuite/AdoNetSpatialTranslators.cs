@@ -78,7 +78,23 @@ public class AdoNetSpatialTranslator(
         var resultMapping = typeof(Geometry).IsAssignableFrom(returnType)
             ? typeMappingSource.FindMapping(returnType, geometryMapping?.StoreType)
             : typeMappingSource.FindMapping(Nullable.GetUnderlyingType(returnType) ?? (returnType.IsEnum ? Enum.GetUnderlyingType(returnType) : returnType));
-        return sqlExpressionFactory.Call(template, values, returnType, resultMapping);
+        var function = sqlExpressionFactory.Call(template, values, returnType, resultMapping);
+        if (returnType != typeof(bool))
+        {
+            return function;
+        }
+
+        var nonNullGeometryArguments = values
+            .Where(value => typeof(Geometry).IsAssignableFrom(value.Type))
+            .Select(sqlExpressionFactory.IsNotNull)
+            .ToArray();
+        if (nonNullGeometryArguments.Length == 0)
+        {
+            return function;
+        }
+
+        var predicate = nonNullGeometryArguments.Aggregate(sqlExpressionFactory.AndAlso);
+        return sqlExpressionFactory.Case([new CaseWhenClause(predicate, function!)], elseResult: null);
     }
 
     private static bool IsGeometry(Type? type)

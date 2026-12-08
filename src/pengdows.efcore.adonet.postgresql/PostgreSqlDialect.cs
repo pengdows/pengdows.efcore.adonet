@@ -18,12 +18,6 @@ public sealed class PostgreSqlDialect : AdoNetDialect
 
     public static readonly PostgreSqlDialect Instance = new();
 
-    static PostgreSqlDialect()
-        // PostgreSQL's infinity sentinels are not SQL values and would make EF's legal year-one
-        // DateTime/DateTimeOffset values non-arithmetic (for example, MIN + 1 second remains -infinity).
-        // Npgsql exposes this as an AppContext switch rather than a connection-string option in current releases.
-        => AppContext.SetSwitch("Npgsql.DisableDateTimeInfinityConversions", true);
-
     private PostgreSqlDialect()
     {
     }
@@ -47,6 +41,8 @@ public sealed class PostgreSqlDialect : AdoNetDialect
     {
         new EntityFrameworkRelationalServicesBuilder(services)
             .TryAdd<IMigrationsSqlGenerator, PostgreSqlMigrationsSqlGenerator>();
+        new EntityFrameworkRelationalServicesBuilder(services)
+            .TryAdd<Microsoft.EntityFrameworkCore.Migrations.IHistoryRepository, PostgreSqlHistoryRepository>();
         services.TryAddScoped<IAdoNetBulkLoader, PostgreSqlBulkLoader>();
         new EntityFrameworkRelationalServicesBuilder(services)
             .TryAdd<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor, PostgreSqlIntervalReaderInterceptor>()
@@ -59,8 +55,112 @@ public sealed class PostgreSqlDialect : AdoNetDialect
     }
 }
 
+internal sealed class PostgreSqlDmlSyntax : DmlSyntax
+{
+    public static PostgreSqlDmlSyntax Instance { get; } = new();
+
+    private PostgreSqlDmlSyntax()
+    {
+    }
+
+    public override bool TryGenerateUpdate(IQuerySqlWriter sql, Microsoft.EntityFrameworkCore.Query.SqlExpressions.UpdateExpression update)
+    {
+        var select = update.SelectExpression;
+        if (select.Tables.Count == 0
+            || select.Offset != null
+            || select.Limit != null
+            || select.Having != null
+            || select.Orderings.Count != 0
+            || select.GroupBy.Count != 0
+            || select.Projection.Count != 0)
+        {
+            return false;
+        }
+
+        var tables = new List<Microsoft.EntityFrameworkCore.Query.SqlExpressions.TableExpressionBase>();
+        var predicates = new List<Microsoft.EntityFrameworkCore.Query.SqlExpressions.SqlExpression>();
+        foreach (var table in select.Tables)
+        {
+            switch (table)
+            {
+                case Microsoft.EntityFrameworkCore.Query.SqlExpressions.TableExpression tableExpression
+                    when tableExpression.Alias == update.Table.Alias:
+                    break;
+                case Microsoft.EntityFrameworkCore.Query.SqlExpressions.InnerJoinExpression innerJoin:
+                    predicates.Add(innerJoin.JoinPredicate);
+                    if (innerJoin.Table.Alias != update.Table.Alias)
+                    {
+                        tables.Add(innerJoin.Table);
+                    }
+
+                    break;
+                case Microsoft.EntityFrameworkCore.Query.SqlExpressions.CrossJoinExpression crossJoin:
+                    if (crossJoin.Table.Alias != update.Table.Alias)
+                    {
+                        tables.Add(crossJoin.Table);
+                    }
+
+                    break;
+                case Microsoft.EntityFrameworkCore.Query.SqlExpressions.TableExpression tableExpression:
+                    tables.Add(tableExpression);
+                    break;
+                default:
+                    throw new NotSupportedException(
+                        "PostgreSQL ExecuteUpdate supports only inner and cross joins when the target is also read.");
+            }
+        }
+
+        sql.Append("UPDATE ").AppendIdentifier(update.Table.Name, update.Table.Schema)
+            .Append(" AS ").AppendIdentifier(update.Table.Alias);
+        AppendSetters(sql, update, qualified: false);
+
+        if (tables.Count > 0)
+        {
+            sql.AppendLine().Append("FROM ");
+            for (var i = 0; i < tables.Count; i++)
+            {
+                if (i > 0)
+                {
+                    sql.Append(", ");
+                }
+
+                sql.Visit(tables[i]);
+            }
+        }
+
+        if (select.Predicate != null || predicates.Count > 0)
+        {
+            sql.AppendLine().Append("WHERE ");
+            var first = true;
+            foreach (var predicate in predicates)
+            {
+                if (!first)
+                {
+                    sql.Append(" AND ");
+                }
+
+                sql.Visit(predicate);
+                first = false;
+            }
+
+            if (select.Predicate != null)
+            {
+                if (!first)
+                {
+                    sql.Append(" AND ");
+                }
+
+                sql.Visit(select.Predicate);
+            }
+        }
+
+        return true;
+    }
+}
+
 internal sealed class PostgreSqlSql : AnsiSqlDialect
 {
+    public override DmlSyntax Dml { get; } = PostgreSqlDmlSyntax.Instance;
     public override bool SupportsNullOrderingClauses => true;
 
     // PostgreSQL needs the cast on an inet parameter: the driver's text would otherwise be compared as text.
@@ -128,9 +228,6 @@ internal sealed class PostgreSqlSql : AnsiSqlDialect
 
 internal sealed class PostgreSqlTypeMappings : AnsiTypeMappings
 {
-    // Npgsql writes timestamptz from offset-zero values only.
-    public override bool WritesDateTimeOffsetAsUtc => true;
-
     // A uint row version is the xid every row's xmin system column holds (PostgreSqlRowVersionConvention names it).
     public override string? RowVersionStoreType(Type clrType)
         => clrType == typeof(uint) ? "xid" : null;
@@ -198,6 +295,9 @@ internal sealed class PostgreSqlFunctions : FunctionSyntax
     public override string? AddMonths => "({0} + ({1} * INTERVAL '1 month'))";
     public override string? AddDays => "({0} + ({1} * INTERVAL '1 day'))";
     public override string? AddMicroseconds => "({0} + ({1} * INTERVAL '1 microsecond'))";
+    public override string? DateTimeAddTimeSpan => "({0} + {1})";
+    public override string? DateTimeSubtractTimeSpan => "({0} - {1})";
+    public override string? NextSequenceValue => "SELECT nextval({0})";
 
     public override string? DateDifference => "({0} - {1})";
     public override string? DateDifferenceTotalDays => "(EXTRACT(EPOCH FROM ({0} - {1})) / 86400.0)";

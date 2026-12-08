@@ -2,6 +2,9 @@ using System.Data;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Scaffolding;
 using Microsoft.EntityFrameworkCore.Scaffolding.Metadata;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Logging;
 
 namespace pengdows.efcore.adonet.Scaffolding;
 
@@ -13,9 +16,10 @@ public class AdoNetDatabaseModelFactory : DatabaseModelFactory
 {
     private readonly IAdoNetDialect _dialect;
     private readonly DbProviderFactory? _driverFactory;
+    private readonly ILogger? _logger;
 
     public AdoNetDatabaseModelFactory(IAdoNetDialect dialect)
-        : this(dialect, null)
+        : this(dialect, null, null)
     {
     }
 
@@ -24,9 +28,15 @@ public class AdoNetDatabaseModelFactory : DatabaseModelFactory
     ///     connection string can be read too, as EF's tools scaffold (dotnet ef dbcontext scaffold).
     /// </summary>
     public AdoNetDatabaseModelFactory(IAdoNetDialect dialect, DbProviderFactory? driverFactory)
+        : this(dialect, driverFactory, null)
+    {
+    }
+
+    public AdoNetDatabaseModelFactory(IAdoNetDialect dialect, DbProviderFactory? driverFactory, ILoggerFactory? loggerFactory)
     {
         _dialect = dialect;
         _driverFactory = driverFactory;
+        _logger = loggerFactory?.CreateLogger("Microsoft.EntityFrameworkCore.Scaffolding");
     }
 
     /// <summary>
@@ -72,7 +82,7 @@ public class AdoNetDatabaseModelFactory : DatabaseModelFactory
                 command.ExecuteNonQuery();
             }
 
-            return reader.Read(connection, options, dialect.Sql);
+            return reader.ReadWithLogger(connection, options, dialect.Sql, _logger);
         }
         finally
         {

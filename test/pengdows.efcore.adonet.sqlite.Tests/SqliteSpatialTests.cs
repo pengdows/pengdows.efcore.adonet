@@ -57,6 +57,27 @@ public class SqliteSpatialTests
     }
 
     [Fact]
+    public void Rebuilding_a_table_with_a_spatial_column_restores_it_through_spatial_metadata()
+    {
+        using var context = new SpatialRebuildContext(new DbContextOptionsBuilder<SpatialRebuildContext>()
+            .UseAdoNetSqlite("Data Source=:memory:", options => options.UseNetTopologySuite()).Options);
+        var model = context.GetService<IDesignTimeModel>().Model;
+        Assert.Contains("POINT", model.GetRelationalModel().Tables.Single(table => table.Name == "SpatialRows").Columns.Select(column => column.StoreType));
+        var spatialColumn = model.GetRelationalModel().Tables.Single(table => table.Name == "SpatialRows").Columns.Single(column => column.Name == "Location");
+        Assert.True(SqliteAnnotationProvider.IsGeometryType(spatialColumn.StoreType), $"StoreType={spatialColumn.StoreType}");
+        var sql = string.Join("", context.GetService<IMigrationsSqlGenerator>().Generate(
+        [new DropColumnOperation { Table = "SpatialRows", Name = "Removed" }], model).Select(command => command.CommandText));
+
+        Assert.Contains("CREATE TABLE \"ef_temp_SpatialRows\"", sql);
+        Assert.Contains("AddGeometryColumn", sql);
+        Assert.Contains("ef_temp_SpatialRows", sql);
+        Assert.Contains("'Location'", sql);
+        Assert.Contains("4326", sql);
+        Assert.Contains("'POINT'", sql);
+        Assert.DoesNotContain("\"Location\" POINT", sql);
+    }
+
+    [Fact]
     public void A_geometry_column_with_the_legacy_srid_annotation_is_added_with_that_srid()
     {
         using var context = Context();
@@ -132,12 +153,61 @@ public class SqliteSpatialTests
     }
 
     [Fact]
+    public void Remaining_geometry_members_and_methods_use_spatialites_function_names()
+    {
+        var other = new Point(1, 2) { SRID = 4326 };
+
+        Assert.Contains("Boundary(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.Boundary)));
+        Assert.Contains("Centroid(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.Centroid)));
+        Assert.Contains("Dimension(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.Dimension)));
+        Assert.Contains("Envelope(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.Envelope)));
+        Assert.Contains("PointOnSurface(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.InteriorPoint)));
+        Assert.Contains("CASE\n    WHEN \"p\".\"Area\" IS NOT NULL THEN IsEmpty", Sql(s => s.Select(p => p.Area!.IsEmpty)));
+        Assert.Contains("AsBinary(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.AsBinary())));
+        Assert.Contains("AsText(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.AsText())));
+        Assert.Contains("Buffer(\"p\".\"Location\", 2.0)", Sql(s => s.Select(p => p.Location.Buffer(2))));
+        Assert.Contains("ConvexHull(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.ConvexHull())));
+        Assert.Contains("Difference(\"p\".\"Location\", @", Sql(s => s.Select(p => p.Location.Difference(other))));
+        Assert.Contains("Intersection(\"p\".\"Location\", @", Sql(s => s.Select(p => p.Location.Intersection(other))));
+        Assert.Contains("Relate(\"p\".\"Location\", @", Sql(s => s.Select(p => p.Location.Relate(other, "T********"))));
+        Assert.Contains("Distance(\"p\".\"Location\", @", Sql(s => s.Where(p => p.Location.IsWithinDistance(other, 5))));
+        var nullablePredicate = Sql(s => s.Where(p => p.Area!.Intersects(other)));
+        Assert.Contains("CASE\n    WHEN \"p\".\"Area\" IS NOT NULL THEN Intersects(\"p\".\"Area\", @", nullablePredicate);
+        var nullableDistance = Sql(s => s.Where(p => p.Area!.IsWithinDistance(other, 5)));
+        Assert.Contains("CASE\n    WHEN \"p\".\"Area\" IS NOT NULL THEN (Distance(\"p\".\"Area\", @", nullableDistance);
+        Assert.Contains("GeometryN(\"p\".\"Location\", 0 + 1)", Sql(s => s.Select(p => p.Location.GetGeometryN(0))));
+        Assert.Contains("Y(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.Y)));
+        Assert.Contains("Z(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.Z)));
+        Assert.Contains("M(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.M)));
+        Assert.Contains("ExteriorRing(\"p\".\"Area\")", Sql(s => s.Select(p => p.Area!.ExteriorRing)));
+        Assert.Contains("GeometryType(\"p\".\"Location\")", Sql(s => s.Select(p => p.Location.GeometryType)));
+        Assert.Contains("THEN 1", Sql(s => s.Select(p => p.Location.OgcGeometryType)));
+    }
+
+    [Fact]
     public void Has_srid_is_read_back()
     {
         using var context = Context();
         var property = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Place))!.FindProperty(nameof(Place.Location))!;
 
         Assert.Equal(4326, property.GetSrid());
+    }
+
+    private sealed class SpatialRebuildRow
+    {
+        public int Id { get; set; }
+        public string? Removed { get; set; }
+        public Point Location { get; set; } = null!;
+    }
+
+    private sealed class SpatialRebuildContext(DbContextOptions<SpatialRebuildContext> options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+            => modelBuilder.Entity<SpatialRebuildRow>(entity =>
+            {
+                entity.ToTable("SpatialRows");
+                entity.Property(row => row.Location).HasSrid(4326);
+            });
     }
 
     public class Place

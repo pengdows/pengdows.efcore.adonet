@@ -16,6 +16,14 @@ namespace pengdows.efcore.adonet.mysql;
 /// </summary>
 public sealed partial class MySqlDialect : AdoNetDialect
 {
+    private readonly bool _backslashEscapes;
+    private readonly bool _savepoints;
+    private readonly bool _mariaDb;
+    private readonly bool _singleStore;
+    private readonly MySqlSchemaBehavior _schemaBehavior;
+    private readonly Func<string, string, string>? _schemaNameTranslator;
+    private readonly bool _enableStringComparisonTranslations;
+    private readonly int? _maxKeyBytes;
     /// <summary>For the common case: the server's sql_mode does not have NO_BACKSLASH_ESCAPES.</summary>
     public static readonly MySqlDialect Instance = new(backslashEscapes: true);
 
@@ -40,11 +48,22 @@ public sealed partial class MySqlDialect : AdoNetDialect
     /// </summary>
     public static readonly MySqlDialect MariaDb = new(backslashEscapes: true, name: "MariaDB", mariaDb: true);
 
-    private MySqlDialect(bool backslashEscapes, bool savepoints = true, string? name = null, bool mariaDb = false, Version? serverVersion = null)
+    private MySqlDialect(bool backslashEscapes, bool savepoints = true, string? name = null, bool mariaDb = false, Version? serverVersion = null, MySqlDefaultDataTypeMappings? defaultDataTypeMappings = null, MySqlSchemaBehavior schemaBehavior = MySqlSchemaBehavior.Throw, Func<string, string, string>? schemaNameTranslator = null, bool enableStringComparisonTranslations = false, int? maxKeyBytes = 3072)
     {
+        _backslashEscapes = backslashEscapes;
+        _savepoints = savepoints;
+        _mariaDb = mariaDb;
+        _singleStore = name == "SingleStore";
+        _schemaBehavior = schemaBehavior;
+        _schemaNameTranslator = schemaNameTranslator;
+        _enableStringComparisonTranslations = enableStringComparisonTranslations;
+        _maxKeyBytes = maxKeyBytes;
         Name = name ?? (backslashEscapes ? "MySQL" : "MySQL (NO_BACKSLASH_ESCAPES)");
         ServerVersion = serverVersion;
-        Sql = new MySqlSql(backslashEscapes, savepoints, mariaDb, MySqlServerFeatures.For(mariaDb, serverVersion));
+        DefaultDataTypeMappings = defaultDataTypeMappings?.Copy() ?? new MySqlDefaultDataTypeMappings();
+        TypeMappings = new MySqlTypeMappings(_singleStore, DefaultDataTypeMappings);
+        ServerFeatures = MySqlServerFeatures.For(mariaDb, serverVersion);
+        Sql = new MySqlSql(backslashEscapes, savepoints, mariaDb, ServerFeatures, schemaBehavior, schemaNameTranslator, enableStringComparisonTranslations);
     }
 
     public override string Name { get; }
@@ -52,7 +71,72 @@ public sealed partial class MySqlDialect : AdoNetDialect
     /// <summary>The server version this dialect was made for (<see cref="ForServerVersion" />); null for a current server.</summary>
     public Version? ServerVersion { get; }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Version, bool), MySqlDialect> Versions = new();
+    /// <summary>The SQL features this dialect assumes are available on its MySQL or MariaDB server version.</summary>
+    public MySqlServerFeatures ServerFeatures { get; }
+
+    /// <summary>How schema names are handled, since MySQL uses databases rather than EF schemas.</summary>
+    public MySqlSchemaBehavior SchemaBehavior => _schemaBehavior;
+
+    /// <summary>Returns a dialect with the selected MySQL schema handling behavior.</summary>
+    public MySqlDialect WithSchemaBehavior(MySqlSchemaBehavior behavior, Func<string, string, string>? translator = null)
+    {
+        if (!Enum.IsDefined(behavior))
+        {
+            throw new ArgumentOutOfRangeException(nameof(behavior), behavior, "Unknown MySQL schema behavior.");
+        }
+
+        if (behavior == MySqlSchemaBehavior.Translate && translator is null)
+        {
+            throw new ArgumentNullException(nameof(translator), "A schema name translator is required for Translate behavior.");
+        }
+
+        return new MySqlDialect(_backslashEscapes, _savepoints, _singleStore ? "SingleStore" : Name, _mariaDb, ServerVersion,
+            DefaultDataTypeMappings, behavior, translator, _enableStringComparisonTranslations, _maxKeyBytes);
+    }
+
+    /// <summary>The default CLR-to-MySQL store type choices configured for this dialect.</summary>
+    internal MySqlDefaultDataTypeMappings DefaultDataTypeMappings { get; }
+
+    /// <summary>Returns a dialect with the configured default CLR-to-store-type mappings.</summary>
+    public MySqlDialect WithDefaultDataTypeMappings(Func<MySqlDefaultDataTypeMappings, MySqlDefaultDataTypeMappings> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var mappings = configure(DefaultDataTypeMappings.Copy())
+            ?? throw new InvalidOperationException("The MySQL default data type mapping configuration returned null.");
+        ValidateDefaultDataTypeMappings(mappings);
+        return new MySqlDialect(_backslashEscapes, _savepoints, _singleStore ? "SingleStore" : Name, _mariaDb, ServerVersion, mappings,
+            _schemaBehavior, _schemaNameTranslator, _enableStringComparisonTranslations, _maxKeyBytes);
+    }
+
+    /// <summary>Returns a dialect with StringComparison overload translations enabled or disabled.</summary>
+    public MySqlDialect WithStringComparisonTranslations(bool enable = true)
+        => new(_backslashEscapes, _savepoints, _singleStore ? "SingleStore" : Name, _mariaDb, ServerVersion,
+            DefaultDataTypeMappings, _schemaBehavior, _schemaNameTranslator, enable, _maxKeyBytes);
+
+    /// <summary>Sets the maximum estimated key width applied to unsized string keys and indexes; null disables automatic limits.</summary>
+    public MySqlDialect WithKeyLengthLimit(int? maxKeyBytes)
+    {
+        if (maxKeyBytes is not (null or 767 or 3072))
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxKeyBytes), maxKeyBytes, "MySQL key length must be 767, 3072, or null to disable the limit.");
+        }
+
+        return new MySqlDialect(_backslashEscapes, _savepoints, _singleStore ? "SingleStore" : Name, _mariaDb, ServerVersion,
+            DefaultDataTypeMappings, _schemaBehavior, _schemaNameTranslator, _enableStringComparisonTranslations, maxKeyBytes);
+    }
+
+    internal int? MaxKeyBytes => _maxKeyBytes;
+
+    private static void ValidateDefaultDataTypeMappings(MySqlDefaultDataTypeMappings mappings)
+    {
+        if (!Enum.IsDefined(mappings.ClrBoolean) || !Enum.IsDefined(mappings.ClrDateTime)
+            || !Enum.IsDefined(mappings.ClrDateTimeOffset) || !Enum.IsDefined(mappings.ClrTimeSpan))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mappings), "A MySQL default data type mapping value is invalid.");
+        }
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Version, bool, bool), MySqlDialect> Versions = new();
 
     /// <summary>
     ///     A dialect for a MySQL or MariaDB server of <paramref name="version" />, which turns off what that server lacks
@@ -63,6 +147,10 @@ public sealed partial class MySqlDialect : AdoNetDialect
     /// </summary>
     /// <exception cref="NotSupportedException">The server is older than MySQL 5.7.8 or MariaDB 10.2.4, whose JSON functions this dialect writes.</exception>
     public static MySqlDialect ForServerVersion(Version version, bool mariaDb = false)
+        => ForServerVersion(version, mariaDb, backslashEscapes: true);
+
+    /// <summary>Returns a version-gated MySQL or MariaDB dialect with the selected server string-literal mode.</summary>
+    public static MySqlDialect ForServerVersion(Version version, bool mariaDb, bool backslashEscapes)
     {
         var oldest = mariaDb ? MySqlServerFeatures.OldestMariaDb : MySqlServerFeatures.OldestMySql;
         if (version < oldest)
@@ -72,15 +160,21 @@ public sealed partial class MySqlDialect : AdoNetDialect
 
         if (MySqlServerFeatures.For(mariaDb, version) == MySqlServerFeatures.For(mariaDb, null))
         {
-            return mariaDb ? MariaDb : Instance;
+            return backslashEscapes
+                ? mariaDb ? MariaDb : Instance
+                : new MySqlDialect(backslashEscapes: false, name: "MySQL (NO_BACKSLASH_ESCAPES)", mariaDb: mariaDb);
         }
 
         return Versions.GetOrAdd(
-            (version, mariaDb),
-            key => new MySqlDialect(backslashEscapes: true, name: key.Item2 ? "MariaDB" : "MySQL", mariaDb: key.Item2, serverVersion: key.Item1));
+            (version, mariaDb, backslashEscapes),
+            key => new MySqlDialect(
+                backslashEscapes: key.Item3,
+                name: key.Item2 ? "MariaDB" : "MySQL",
+                mariaDb: key.Item2,
+                serverVersion: key.Item1));
     }
     public override ISqlDialect Sql { get; }
-    public override ITypeMappingDialect TypeMappings { get; } = new MySqlTypeMappings();
+    public override ITypeMappingDialect TypeMappings { get; }
     public override IDatabaseCapabilities Capabilities { get; } = new DatabaseCapabilities
     {
         SupportsMultipleStatementsPerCommand = true,
@@ -192,6 +286,8 @@ public sealed partial class MySqlDialect : AdoNetDialect
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddScoped<IAdoNetBulkLoader, MySqlBulkLoader>();
+        services.Replace(ServiceDescriptor.Singleton<Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure.IConventionSetPlugin>(
+            new MySqlAttributeConventionPlugin(MaxKeyBytes)));
         MySqlServices(services);
     }
 
@@ -204,14 +300,42 @@ public sealed partial class MySqlDialect : AdoNetDialect
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, MySqlFullTextTranslatorPlugin>()
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, MySqlJsonTranslatorPlugin>()
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, MySqlDbFunctionsTranslatorPlugin>()
+            .TryAdd<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, MySqlStringElementTranslatorPlugin>()
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IEvaluatableExpressionFilterPlugin, MySqlEvaluatableExpressionFilterPlugin>()
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IQueryTranslationPreprocessorFactory, MySqlQueryTranslationPreprocessorFactory>()
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IQuerySqlGeneratorFactory, MySqlQuerySqlGeneratorFactory>()
-            .TryAdd<Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure.IConventionSetPlugin, MySqlAttributeConventionPlugin>();
+            .TryAdd<Microsoft.EntityFrameworkCore.ValueGeneration.IValueGeneratorSelector, MySqlValueGeneratorSelector>();
 }
 
-internal sealed class MySqlSql(bool backslashEscapes, bool savepoints, bool mariaDb, MySqlServerFeatures features) : AnsiSqlDialect
+internal sealed class MySqlSql(bool backslashEscapes, bool savepoints, bool mariaDb, MySqlServerFeatures features,
+    MySqlSchemaBehavior schemaBehavior, Func<string, string, string>? schemaNameTranslator, bool enableStringComparisonTranslations) : AnsiSqlDialect
 {
+    public override bool StringComparisonTranslationsEnabled => enableStringComparisonTranslations;
+    public override string? StringComparisonTranslationsDisabledMessage
+        => "StringComparison translations are disabled. Enable them with EnableStringComparisonTranslations() on the MySQL options builder.";
+    public override pengdows.efcore.adonet.SchemaMappingBehavior SchemaMappingBehavior
+        => schemaBehavior switch
+        {
+            MySqlSchemaBehavior.Ignore => pengdows.efcore.adonet.SchemaMappingBehavior.Ignore,
+            MySqlSchemaBehavior.Throw => pengdows.efcore.adonet.SchemaMappingBehavior.Throw,
+            MySqlSchemaBehavior.Translate => pengdows.efcore.adonet.SchemaMappingBehavior.Translate,
+            _ => throw new InvalidOperationException($"Unknown MySQL schema behavior '{schemaBehavior}'.")
+        };
+
+    public override string TranslateSchemaName(string schema, string name)
+    {
+        if (schemaBehavior != MySqlSchemaBehavior.Translate || schemaNameTranslator is null)
+        {
+            return base.TranslateSchemaName(schema, name);
+        }
+
+        return schemaNameTranslator(schema, name) is { Length: > 0 } translated
+            ? translated
+            : throw new InvalidOperationException("The MySQL schema name translator returned an empty object name.");
+    }
+
+    public override string StartTransactionStatement => "START TRANSACTION;";
+
     // The migrations lock is named for the database the migrator is connected to, so migrations of different databases on one server
     // do not wait for each other. MD5 keeps the name within MySQL's 64-character limit for any database name.
     private const string LockName = "CONCAT('__EFMigrationsLock:', MD5(COALESCE(DATABASE(), '')))";
@@ -274,6 +398,7 @@ internal sealed class MySqlSql(bool backslashEscapes, bool savepoints, bool mari
         // as .NET does.
         ArrayElementsTextType = "{0} CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
         ArrayElementsBinaryValue = "FROM_BASE64({0})",
+        ArrayElementsDateTimeOffsetFromText = mariaDb ? MariaDbDateTimeOffsetFromText : null,
 
         // An IN or EXISTS subquery turned into a semijoin, or a lateral derived table merged into its query, over a JSON_TABLE of
         // an outer column reads the column as empty ("The document is empty"); the semijoin case is fixed in 9.3.0
@@ -437,6 +562,15 @@ internal sealed class MySqlFunctions(bool mariaDb, MySqlServerFeatures features)
     // https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql/blob/14c2cd558e37c71e7a2fca75e339ef902effdf60/src/EFCore.MySql/Query/Internal/MySqlMathMethodTranslator.cs
     // https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql/blob/14c2cd558e37c71e7a2fca75e339ef902effdf60/src/EFCore.MySql/Query/Internal/MySqlDateTimeMemberTranslator.cs
     // https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql/blob/14c2cd558e37c71e7a2fca75e339ef902effdf60/src/EFCore.MySql/Query/Internal/MySqlDateTimeMethodTranslator.cs
+    // Math.Round defaults to MidpointRounding.ToEven (2.5 is 2, 3.5 is 4). ROUND takes a decimal midpoint away from zero (2.5 is
+    // 3), and a double's ROUND depends on the C library. So the argument is taken as an exact DECIMAL(65,30) (a double's binary
+    // value is exact there, up to 35 whole digits), rounded away from zero, and a midpoint whose whole part is even goes back one
+    // step toward zero. The argument is written several times, so it must have no side effects: a parameter, a column or a
+    // deterministic expression.
+    public override string? Round
+        => "(ROUND(CAST({0} AS DECIMAL(65,30))) - SIGN({0}) * (ABS(CAST({0} AS DECIMAL(65,30))) - TRUNCATE(ABS(CAST({0} AS DECIMAL(65,30))), 0) = 0.5"
+            + " AND MOD(TRUNCATE(ABS(CAST({0} AS DECIMAL(65,30))), 0), 2) = 0))";
+
     public override string? Atan2 => "ATAN2({0}, {1})";
     public override string? Log2 => "LOG2({0})";
     public override string? Sign => "SIGN({0})";
@@ -455,6 +589,7 @@ internal sealed class MySqlFunctions(bool mariaDb, MySqlServerFeatures features)
     public override string? Atanh => "(LN((1 + {0}) / (1 - {0})) / 2)";
 
     public override string? PositionFrom => "LOCATE({0}, {1}, {2})";
+    public override string? BinaryString => "BINARY({0})";
 
     // 'c': case-sensitive whatever the collation, as .NET's Regex. An empty pattern matches everything in .NET and is an error
     // in MySQL, so it is matched before REGEXP_LIKE sees it. MariaDB has no REGEXP_LIKE; its REGEXP is PCRE, where (?-i)
@@ -520,7 +655,7 @@ internal sealed class MySqlFunctions(bool mariaDb, MySqlServerFeatures features)
     public override string? TimeSpanNanoseconds => "CASE WHEN {0} IS NOT NULL THEN 0 END";
 }
 
-internal sealed class MySqlTypeMappings : AnsiTypeMappings
+internal sealed class MySqlTypeMappings(bool singleStore, MySqlDefaultDataTypeMappings defaultDataTypeMappings) : AnsiTypeMappings
 {
     private static readonly Dictionary<Type, string> StoreTypes = new()
     {
@@ -558,8 +693,13 @@ internal sealed class MySqlTypeMappings : AnsiTypeMappings
         => storeTypeBase.ToUpperInvariant() switch
         {
             "TIMESTAMP" or "DATETIME" => DateTimes,
-            "TINYINT" => [typeof(sbyte), typeof(bool)],
-            "BIT" or "BIGINT UNSIGNED" => [typeof(ulong)],
+            "TINYINT" => defaultDataTypeMappings.ClrBoolean is MySqlBooleanType.None
+                ? [typeof(sbyte)]
+                : [typeof(bool), typeof(sbyte)],
+            "BIT" => defaultDataTypeMappings.ClrBoolean is MySqlBooleanType.Bit1
+                ? [typeof(bool), typeof(ulong)]
+                : [typeof(ulong)],
+            "BIGINT UNSIGNED" => [typeof(ulong)],
             "CHAR" => [typeof(string), typeof(Guid)],
             _ => base.GetClrTypes(storeTypeBase)
         };
@@ -568,6 +708,7 @@ internal sealed class MySqlTypeMappings : AnsiTypeMappings
     // DbType.DateTime2 to a BLOB and sends current-culture text (UPSTREAM_ISSUES.md); MySqlConnector takes either.
     public override System.Data.DbType DateTimeDbType
         => System.Data.DbType.DateTime;
+
 
     // TEXT and BLOB can't be keys or indexed without a prefix length. MySQL 8's 3072-byte InnoDB key limit leaves ample room
     // for the provider's default VARCHAR(255) key/index column at utf8mb4's four bytes per character.
@@ -600,15 +741,27 @@ internal sealed class MySqlTypeMappings : AnsiTypeMappings
     // TIME spans -838:59:59 to 838:59:59 and counts hours past a day; outside that MySQL would clip the value.
     public override string FormatLiteral(object value, string storeType, string literal)
     {
+        if (singleStore && value is DateOnly dateOnly)
+        {
+            return "'" + dateOnly.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "'";
+        }
+
+        if (singleStore && value is TimeOnly timeOnly)
+        {
+            return "'" + timeOnly.ToString("HH:mm:ss.ffffff", CultureInfo.InvariantCulture) + "'";
+        }
+
         // DATETIME keeps microseconds, and a literal (a column default) with more digits is refused, not rounded.
         if (value is DateTimeOffset offset)
         {
-            return "TIMESTAMP '" + offset.UtcDateTime.ToString(@"yyyy\-MM\-dd HH\:mm\:ss.ffffff", CultureInfo.InvariantCulture) + "'";
+            return (singleStore ? "'" : "TIMESTAMP '")
+                + offset.UtcDateTime.ToString(@"yyyy\-MM\-dd HH\:mm\:ss.ffffff", CultureInfo.InvariantCulture) + "'";
         }
 
         if (value is DateTime dateTime)
         {
-            return "TIMESTAMP '" + dateTime.ToString(@"yyyy\-MM\-dd HH\:mm\:ss.ffffff", CultureInfo.InvariantCulture) + "'";
+            return (singleStore ? "'" : "TIMESTAMP '")
+                + dateTime.ToString(@"yyyy\-MM\-dd HH\:mm\:ss.ffffff", CultureInfo.InvariantCulture) + "'";
         }
 
         if (value is not TimeSpan span)
@@ -623,6 +776,13 @@ internal sealed class MySqlTypeMappings : AnsiTypeMappings
 
         var magnitude = span.Duration();
         var fraction = (magnitude.Ticks % TimeSpan.TicksPerSecond) == 0 ? "" : magnitude.ToString(@"\.ffffff", CultureInfo.InvariantCulture);
+        if (singleStore)
+        {
+            return "'" + (span < TimeSpan.Zero ? "-" : "")
+                + ((long)magnitude.TotalHours).ToString("00", CultureInfo.InvariantCulture)
+                + magnitude.ToString(@"\:mm\:ss", CultureInfo.InvariantCulture) + fraction + "'";
+        }
+
         return "TIME '" + (span < TimeSpan.Zero ? "-" : "")
             + ((long)magnitude.TotalHours).ToString("00", CultureInfo.InvariantCulture)
             + magnitude.ToString(@"\:mm\:ss", CultureInfo.InvariantCulture) + fraction + "'";
@@ -664,6 +824,13 @@ internal sealed class MySqlTypeMappings : AnsiTypeMappings
             return "CONCAT({0})";
         }
 
+        // CAST(x AS DOUBLE) is MySQL 8.0.17 and later; x + 0.0E0 is the same double on every version, and MySQL 5.7 rejects the
+        // cast's syntax.
+        if (target == "DOUBLE")
+        {
+            return "({0} + 0.0E0)";
+        }
+
         return target.StartsWith("CHAR(", StringComparison.Ordinal)
             ? "LEFT(CONCAT({0}), " + target["CHAR(".Length..^1] + ")"
             : base.Cast(storeType);
@@ -677,5 +844,33 @@ internal sealed class MySqlTypeMappings : AnsiTypeMappings
         => clrType == typeof(DateTime) || clrType == typeof(byte[]) ? "timestamp(6)" : null;
 
     public override string? GetStoreType(Type clrType)
-        => StoreTypes.GetValueOrDefault(clrType) ?? base.GetStoreType(clrType);
+        => clrType switch
+        {
+            _ when clrType == typeof(bool) => defaultDataTypeMappings.ClrBoolean switch
+            {
+                MySqlBooleanType.Bit1 => "BIT(1)",
+                MySqlBooleanType.None => null,
+                _ => "TINYINT(1)"
+            },
+            _ when clrType == typeof(DateTime) => DateTimeStoreType(defaultDataTypeMappings.ClrDateTime),
+            _ when clrType == typeof(DateTimeOffset) => DateTimeStoreType(defaultDataTypeMappings.ClrDateTimeOffset),
+            _ when clrType == typeof(TimeSpan) => defaultDataTypeMappings.ClrTimeSpan switch
+            {
+                MySqlTimeSpanType.Time => "TIME",
+                _ => "TIME(6)"
+            },
+            _ when clrType == typeof(TimeOnly) => defaultDataTypeMappings.ClrTimeOnlyPrecision is { } precision
+                ? $"TIME({precision})"
+                : "TIME(6)",
+            _ => StoreTypes.GetValueOrDefault(clrType) ?? base.GetStoreType(clrType)
+        };
+
+    private static string DateTimeStoreType(MySqlDateTimeType type)
+        => type switch
+        {
+            MySqlDateTimeType.DateTime => "DATETIME",
+            MySqlDateTimeType.Timestamp6 => "TIMESTAMP(6)",
+            MySqlDateTimeType.Timestamp => "TIMESTAMP",
+            _ => "DATETIME(6)"
+        };
 }

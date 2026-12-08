@@ -35,7 +35,7 @@ public abstract partial class AdHocJsonQueryAdoNetTest<THost>(global::Microsoft.
     protected override global::System.Threading.Tasks.Task SeedNotICollection(global::Microsoft.EntityFrameworkCore.DbContext ctx)
         => JsonFixtureSeeds.SeedNotICollection<THost>(ctx);
     protected override global::System.Threading.Tasks.Task SeedBadJsonProperties(global::Microsoft.EntityFrameworkCore.Query.AdHocJsonQueryTestBase.ContextBadJsonProperties ctx)
-        => throw new NotSupportedException("Not yet provided by the base suite: SeedBadJsonProperties.");
+        => JsonFixtureSeeds.SeedBadJsonProperties(ctx);
     protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory => AdoNetTestStoreFactory<THost>.Instance;
 }
 
@@ -56,7 +56,7 @@ public abstract partial class AdHocJsonQueryCoreAdoNetTest<THost>(global::Micros
     protected override global::System.Threading.Tasks.Task SeedNotICollection(global::Microsoft.EntityFrameworkCore.DbContext ctx)
         => JsonFixtureSeeds.SeedNotICollection<THost>(ctx);
     protected override global::System.Threading.Tasks.Task SeedBadJsonProperties(global::Microsoft.EntityFrameworkCore.Query.AdHocJsonQueryTestBase.ContextBadJsonProperties ctx)
-        => throw new NotSupportedException("Not yet provided by the base suite: SeedBadJsonProperties.");
+        => JsonFixtureSeeds.SeedBadJsonProperties(ctx);
     protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory => AdoNetTestStoreFactory<THost>.Instance;
 }
 
@@ -142,7 +142,7 @@ public abstract partial class BadDataJsonDeserializationAdoNetTest<THost>() : gl
     where THost : IDatabaseHost, new()
 {
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => base.OnConfiguring(new THost().UseProvider(optionsBuilder, new THost().ConnectionStringFor("ef_bad_json"), o => TestServices.Use(new THost(), o)));
+        => base.OnConfiguring(new THost().UseProvider(optionsBuilder, new THost().ConnectionStringFor("ef_bad_json"), o => TestServices.Use(new THost(), o, enableNetTopologySuite: new THost() is SqliteHost)));
 }
 
 /// <summary>EF's BitwiseOperatorTranslationsTestBase.</summary>
@@ -170,7 +170,7 @@ public abstract partial class BuiltInDataTypesAdoNetTest<THost>(BuiltInDataTypes
         public override bool SupportsUnicodeToAnsiConversion => true;
         public override bool SupportsLargeStringComparisons => true;
         public override bool SupportsBinaryKeys => true;
-        public override bool SupportsDecimalComparisons => true;
+        public override bool SupportsDecimalComparisons => new THost() is not SqliteHost;
         public override global::System.DateTime DefaultDateTime => new THost().DefaultDateTime;
         public override bool PreservesDateTimeKind => false;
         protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory => AdoNetTestStoreFactory<THost>.Instance;
@@ -599,7 +599,7 @@ public abstract partial class ConvertToProviderTypesAdoNetTest<THost>(ConvertToP
         public override bool SupportsUnicodeToAnsiConversion => true;
         public override bool SupportsLargeStringComparisons => true;
         public override bool SupportsBinaryKeys => true;
-        public override bool SupportsDecimalComparisons => true;
+        public override bool SupportsDecimalComparisons => new THost() is not SqliteHost;
         public override global::System.DateTime DefaultDateTime => new THost().DefaultDateTime;
         public override bool PreservesDateTimeKind => false;
         protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory => AdoNetTestStoreFactory<THost>.Instance;
@@ -620,7 +620,7 @@ public abstract partial class CustomConvertersAdoNetTest<THost>(CustomConverters
         public override bool SupportsUnicodeToAnsiConversion => true;
         public override bool SupportsLargeStringComparisons => true;
         public override bool SupportsBinaryKeys => true;
-        public override bool SupportsDecimalComparisons => true;
+        public override bool SupportsDecimalComparisons => new THost() is not SqliteHost;
         public override global::System.DateTime DefaultDateTime => new THost().DefaultDateTime;
         public override bool PreservesDateTimeKind => false;
         protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory => AdoNetTestStoreFactory<THost>.Instance;
@@ -650,7 +650,7 @@ public abstract partial class DataBindingAdoNetTest<THost>(DataBindingAdoNetTest
     where THost : IDatabaseHost, new()
 {
 
-    public partial class AdoNetFixture : global::Microsoft.EntityFrameworkCore.F1FixtureBase<global::System.Byte[]>, global::Microsoft.EntityFrameworkCore.TestUtilities.ITestSqlLoggerFactory
+    public partial class AdoNetFixture : global::Microsoft.EntityFrameworkCore.F1RelationalFixture<global::System.Byte[]>, global::Microsoft.EntityFrameworkCore.TestUtilities.ITestSqlLoggerFactory
     {
         public override global::Microsoft.EntityFrameworkCore.TestUtilities.TestHelpers TestHelpers => AdoNetTestHelpers<THost>.Instance;
         protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory => AdoNetTestStoreFactory<THost>.Instance;
@@ -2010,7 +2010,7 @@ public abstract partial class SerializationAdoNetTest<THost>(SerializationAdoNet
     where THost : IDatabaseHost, new()
 {
 
-    public partial class AdoNetFixture : global::Microsoft.EntityFrameworkCore.F1FixtureBase<global::System.Byte[]>, global::Microsoft.EntityFrameworkCore.TestUtilities.ITestSqlLoggerFactory
+    public partial class AdoNetFixture : global::Microsoft.EntityFrameworkCore.F1RelationalFixture<global::System.Byte[]>, global::Microsoft.EntityFrameworkCore.TestUtilities.ITestSqlLoggerFactory
     {
         public override global::Microsoft.EntityFrameworkCore.TestUtilities.TestHelpers TestHelpers => AdoNetTestHelpers<THost>.Instance;
         protected override global::Microsoft.EntityFrameworkCore.TestUtilities.ITestStoreFactory TestStoreFactory => AdoNetTestStoreFactory<THost>.Instance;
@@ -2515,6 +2515,7 @@ public abstract partial class TransactionAdoNetTest<THost>(TransactionAdoNetTest
     protected override global::Microsoft.EntityFrameworkCore.DbContext CreateContextWithConnectionString()
         => new DbContext(Fixture.AddOptions(new THost().UseProvider(new DbContextOptionsBuilder(), ((RelationalTestStore)Fixture.TestStore).ConnectionString, _ => { })).UseInternalServiceProvider(Fixture.ServiceProvider).Options);
     protected override bool SnapshotSupported => false;
+    protected override bool DirtyReadsOccur => new THost().DirtyReadsOccur;
     protected override bool AmbientTransactionsSupported => new THost().Dialect.Capabilities.SupportsAmbientTransactions;
     protected override bool SavepointsSupported => new THost().Dialect.Sql.Savepoints != null;
 

@@ -49,4 +49,18 @@ public class PostgreSqlIntervalTests(PostgreSqlFixture fixture) : IClassFixture<
     [InlineData(true)]
     public async Task A_time_of_day_reads_as_its_span(bool buffered)
         => Assert.Equal(new TimeSpan(0, 13, 14, 15, 123), await ReadSqlAsync("CAST(TIME '13:14:15.123' AS time)", buffered));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_interval_microsecond_reads_as_ten_ticks(bool buffered)
+        => Assert.Equal(TimeSpan.FromTicks(10), await ReadAsync("1 microsecond", buffered));
+
+    [Fact]
+    public async Task A_null_interval_reads_as_a_null_span()
+    {
+        await using var context = fixture.CreateContext();
+        var value = await context.Database.SqlQueryRaw<TimeSpan?>("SELECT NULL::interval AS \"Value\"").SingleAsync(Ct);
+        Assert.Null(value);
+    }
 }

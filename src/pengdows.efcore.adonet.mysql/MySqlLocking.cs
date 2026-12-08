@@ -37,20 +37,35 @@ public static class MySqlLockingQueryableExtensions
 }
 
 /// <summary>Appends the lock clause a <see cref="MySqlLockingQueryableExtensions" /> tag asks for, after the query it tags.</summary>
-internal sealed class MySqlQuerySqlGenerator(
-    QuerySqlGeneratorDependencies dependencies, ISqlDialect dialect, ITypeMappingDialect typeMappings, bool reverseNullOrdering)
-    : pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator(dependencies, dialect, typeMappings, reverseNullOrdering)
+internal sealed class MySqlQuerySqlGenerator : pengdows.efcore.adonet.Query.AdoNetQuerySqlGenerator
 {
-    private readonly bool _tableValueConstructor = dialect is not MySqlSql { Features.TableValueConstructor: false };
+    private readonly ISqlDialect _dialect;
+    private readonly bool _tableValueConstructor;
+
+    public MySqlQuerySqlGenerator(
+        QuerySqlGeneratorDependencies dependencies, ISqlDialect dialect, ITypeMappingDialect typeMappings, bool reverseNullOrdering)
+        : base(dependencies, dialect, typeMappings, reverseNullOrdering)
+    {
+        _dialect = dialect;
+        _tableValueConstructor = dialect is not MySqlSql { Features.TableValueConstructor: false };
+    }
 
     protected override Expression VisitSelect(SelectExpression selectExpression)
     {
         // Read only: never remove a tag, so the same immutable expression tree can be visited (and cached) again.
         var tags = selectExpression.Tags;
+        var features = (_dialect as MySqlSql)?.Features;
         var lockClause = tags.Contains(MySqlLockingQueryableExtensions.ForUpdateTag) ? " FOR UPDATE"
-            : tags.Contains(MySqlLockingQueryableExtensions.ForUpdateNoWaitTag) ? " FOR UPDATE NOWAIT"
-            : tags.Contains(MySqlLockingQueryableExtensions.ForUpdateSkipLockedTag) ? " FOR UPDATE SKIP LOCKED"
-            : tags.Contains(MySqlLockingQueryableExtensions.ForShareTag) ? " FOR SHARE"
+            : tags.Contains(MySqlLockingQueryableExtensions.ForUpdateNoWaitTag)
+                ? features?.LockingNoWait == false
+                    ? throw new NotSupportedException("MySQL NOWAIT locking reads require MySQL 8.0.1 or MariaDB 10.3.0.")
+                    : " FOR UPDATE NOWAIT"
+            : tags.Contains(MySqlLockingQueryableExtensions.ForUpdateSkipLockedTag)
+                ? features?.LockingSkipLocked == false
+                    ? throw new NotSupportedException("SKIP LOCKED reads require MySQL 8.0.1 or MariaDB 10.6.0.")
+                    : " FOR UPDATE SKIP LOCKED"
+            : tags.Contains(MySqlLockingQueryableExtensions.ForShareTag)
+                ? features?.ForShareSyntax == false ? " LOCK IN SHARE MODE" : " FOR SHARE"
             : null;
 
         var result = base.VisitSelect(selectExpression);
@@ -60,6 +75,27 @@ internal sealed class MySqlQuerySqlGenerator(
         }
 
         return result;
+    }
+
+    protected override Expression VisitSqlUnary(SqlUnaryExpression sqlUnaryExpression)
+    {
+        var isNull = sqlUnaryExpression.OperatorType == ExpressionType.Equal;
+        var notNull = sqlUnaryExpression.OperatorType == ExpressionType.NotEqual;
+        if ((!isNull && !notNull)
+            || (sqlUnaryExpression.Operand is not JsonScalarExpression jsonExpression)
+            || (_dialect.Json is not { } json)
+            || !string.Equals(jsonExpression.TypeMapping?.StoreType, json.StoreType, StringComparison.OrdinalIgnoreCase))
+        {
+            return base.VisitSqlUnary(sqlUnaryExpression);
+        }
+
+        Sql.Append("(");
+        Sql.Append("JSON_TYPE(");
+        Visit(jsonExpression);
+        Sql.Append(isNull ? ") IS NULL OR JSON_TYPE(" : ") IS NOT NULL AND JSON_TYPE(");
+        Visit(jsonExpression);
+        Sql.Append(isNull ? ") = 'NULL')" : ") <> 'NULL')");
+        return sqlUnaryExpression;
     }
 
     // A server without a table value constructor (MySQL before 8.0.19, MariaDB before 10.3.3) takes each row as its own

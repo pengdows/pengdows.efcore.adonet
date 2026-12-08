@@ -2,9 +2,10 @@ using Microsoft.EntityFrameworkCore.TestModels.Northwind;
 
 namespace pengdows.efcore.adonet.Specification.Tests;
 
-public class NorthwindQueryAdoNetFixture<THost> : NorthwindQueryRelationalFixture<NoopModelCustomizer>
+public class NorthwindQueryAdoNetFixture<THost> : NorthwindQueryRelationalFixture<NoopModelCustomizer>, ITestSqlLoggerFactory
     where THost : IDatabaseHost, new()
 {
+    public TestSqlLoggerFactory TestSqlLoggerFactory => (TestSqlLoggerFactory)ListLoggerFactory;
     protected override ITestStoreFactory TestStoreFactory
         => AdoNetTestStoreFactory<THost>.Instance;
 
@@ -19,7 +20,7 @@ public class NorthwindQueryAdoNetFixture<THost> : NorthwindQueryRelationalFixtur
         var store = TestStore;
         var sql = new THost().Dialect.Sql;
 
-        NorthwindCanonicalSchema.Configure(modelBuilder);
+        NorthwindCanonicalSchema.Configure(modelBuilder, new THost() is not SqliteHost);
 
         NorthwindProcedureSeeding.MapResults(modelBuilder);
 
@@ -43,7 +44,7 @@ public class NorthwindQueryAdoNetFixture<THost> : NorthwindQueryRelationalFixtur
 /// </summary>
 internal static class NorthwindCanonicalSchema
 {
-    public static void Configure(ModelBuilder modelBuilder)
+    public static void Configure(ModelBuilder modelBuilder, bool includeAuxiliaryProperties = true)
     {
         // EF's Northwind query model intentionally ignores columns which are not needed by ordinary LINQ tests. Upstream
         // relational providers create Northwind from a fuller database script, so those columns still exist when raw-SQL,
@@ -54,44 +55,51 @@ internal static class NorthwindCanonicalSchema
         modelBuilder.Entity<Order>().ToTable("Orders");
         modelBuilder.Entity<OrderDetail>().ToTable("Order Details");
 
-        modelBuilder.Entity<Employee>(entity =>
+        if (includeAuxiliaryProperties)
         {
-            entity.Property(employee => employee.Address);
-            entity.Property(employee => employee.BirthDate);
-            entity.Property(employee => employee.Extension);
-            entity.Property(employee => employee.HireDate);
-            entity.Property(employee => employee.HomePhone);
-            entity.Property(employee => employee.LastName);
-            entity.Property(employee => employee.Notes);
-            entity.Property(employee => employee.Photo);
-            entity.Property(employee => employee.PhotoPath);
-            entity.Property(employee => employee.PostalCode);
-            entity.Property(employee => employee.Region);
-            entity.Property(employee => employee.TitleOfCourtesy);
-        });
+            modelBuilder.Entity<Employee>(entity =>
+            {
+                entity.Property(employee => employee.Address);
+                entity.Property(employee => employee.BirthDate);
+                entity.Property(employee => employee.Extension);
+                entity.Property(employee => employee.HireDate);
+                entity.Property(employee => employee.HomePhone);
+                entity.Property(employee => employee.LastName);
+                entity.Property(employee => employee.Notes);
+                entity.Property(employee => employee.Photo);
+                entity.Property(employee => employee.PhotoPath);
+                entity.Property(employee => employee.PostalCode);
+                entity.Property(employee => employee.Region);
+                entity.Property(employee => employee.TitleOfCourtesy);
+            });
+        }
 
-        modelBuilder.Entity<Product>(entity =>
+        if (includeAuxiliaryProperties)
         {
-            entity.Property(product => product.CategoryID);
-            entity.Property(product => product.QuantityPerUnit);
-            entity.Property(product => product.ReorderLevel);
-            entity.Property(product => product.UnitsOnOrder);
-        });
+            modelBuilder.Entity<Product>(entity =>
+            {
+                entity.Property(product => product.CategoryID);
+                entity.Property(product => product.QuantityPerUnit);
+                entity.Property(product => product.ReorderLevel);
+                entity.Property(product => product.UnitsOnOrder);
+            });
+        }
 
-        modelBuilder.Entity<Order>(entity =>
+        if (includeAuxiliaryProperties)
         {
-            entity.Property(order => order.Freight);
-            entity.Property(order => order.RequiredDate);
-            entity.Property(order => order.ShipAddress);
-            entity.Property(order => order.ShipCity);
-            entity.Property(order => order.ShipCountry);
-            entity.Property(order => order.ShipName);
-            entity.Property(order => order.ShipPostalCode);
-            entity.Property(order => order.ShipRegion);
-            entity.Property(order => order.ShippedDate);
-            entity.Property(order => order.ShipVia);
-
-        });
+            modelBuilder.Entity<Order>(entity =>
+            {
+                entity.Property(order => order.Freight);
+                entity.Property(order => order.RequiredDate);
+                entity.Property(order => order.ShipAddress);
+                entity.Property(order => order.ShipCity);
+                entity.Property(order => order.ShipCountry);
+                entity.Property(order => order.ShipName);
+                entity.Property(order => order.ShipPostalCode);
+                entity.Property(order => order.ShipRegion);
+                entity.Property(order => order.ShippedDate);
+            });
+        }
     }
 }
 
@@ -108,7 +116,7 @@ public class NorthwindQueryFiltersAdoNetFixture<THost>
     protected override void OnModelCreating(ModelBuilder modelBuilder, DbContext context)
     {
         base.OnModelCreating(modelBuilder, context);
-        NorthwindCanonicalSchema.Configure(modelBuilder);
+        NorthwindCanonicalSchema.Configure(modelBuilder, new THost() is not SqliteHost);
     }
 }
 
@@ -120,7 +128,7 @@ public abstract partial class NorthwindBulkUpdatesAdoNetTest<THost>
         protected override void OnModelCreating(ModelBuilder modelBuilder, DbContext context)
         {
             base.OnModelCreating(modelBuilder, context);
-            NorthwindCanonicalSchema.Configure(modelBuilder);
+            NorthwindCanonicalSchema.Configure(modelBuilder, new THost() is not SqliteHost);
         }
     }
 }

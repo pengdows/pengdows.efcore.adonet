@@ -127,4 +127,61 @@ public class DuckDbExecutionTests
         Assert.Contains("random()", Assert.Single(_db.Commands));
         Assert.DoesNotContain("RAND", Assert.Single(_db.Commands));
     }
+
+    [Fact]
+    public async Task EF_Functions_SplitPart_translates_to_split_part()
+    {
+        await using var context = _db.Context<BlogContext>(o => new BlogContext(o));
+        _db.Returns(["beta"]);
+
+        var value = await context.Blogs
+            .Select(blog => EF.Functions.SplitPart(blog.Name, ",", 2))
+            .SingleAsync(Ct);
+
+        Assert.Equal("beta", value);
+        Assert.Contains("split_part(", Assert.Single(_db.Commands));
+        Assert.Contains(", 2)", Assert.Single(_db.Commands));
+    }
+
+    [Fact]
+    public void Standard_deviation_sample_translates_for_a_group_selector()
+    {
+        using var context = _db.Context<BlogContext>(o => new BlogContext(o));
+
+        var sql = context.Blogs
+            .GroupBy(blog => blog.IsActive)
+            .Select(group => EF.Functions.StandardDeviationSample(group.Select(blog => blog.Rating)))
+            .ToQueryString();
+
+        Assert.Contains("stddev_samp(", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("\"Rating\"", sql);
+    }
+
+    [Fact]
+    public void Standard_deviation_sample_applies_a_group_filter_inside_the_aggregate()
+    {
+        using var context = _db.Context<BlogContext>(o => new BlogContext(o));
+
+        var sql = context.Blogs
+            .GroupBy(blog => blog.IsActive)
+            .Select(group => EF.Functions.StandardDeviationSample(group.Where(blog => blog.Rating > 1m).Select(blog => blog.Rating)))
+            .ToQueryString();
+
+        Assert.Contains("stddev_samp(", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("CASE", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Standard_deviation_sample_preserves_distinct_values()
+    {
+        using var context = _db.Context<BlogContext>(o => new BlogContext(o));
+
+        var sql = context.Blogs
+            .GroupBy(blog => blog.IsActive)
+            .Select(group => EF.Functions.StandardDeviationSample(group.Select(blog => blog.Rating).Distinct()))
+            .ToQueryString();
+
+        Assert.Contains("stddev_samp(DISTINCT", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
 }

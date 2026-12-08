@@ -22,6 +22,7 @@ public static partial class MySqlModelOptionsExtensions
     internal const string SpatialReferenceSystemAnnotation = "MySql:SpatialReferenceSystemId";
     internal const string GuidCollationAnnotation = "MySql:GuidCollation";
     internal const string CollationAnnotation = RelationalAnnotationNames.Collation;
+    internal const string LegacyCollationAnnotation = "MySql:Collation";
     internal const string CharSetDelegationAnnotation = "MySql:CharSetDelegation";
     internal const string CollationDelegationAnnotation = "MySql:CollationDelegation";
     internal const string ValueGenerationStrategyAnnotation = "MySql:ValueGenerationStrategy";
@@ -273,7 +274,7 @@ public static partial class MySqlModelOptionsExtensions
 
     /// <summary>The COLLATE of every GUID column (CHAR(36)) without a collation of its own.</summary>
     public static ModelBuilder UseGuidCollation(this ModelBuilder modelBuilder, string collation)
-        => modelBuilder.HasAnnotation(GuidCollationAnnotation, Name(collation, nameof(collation)));
+        => modelBuilder.HasAnnotation(GuidCollationAnnotation, collation == string.Empty ? string.Empty : Name(collation, nameof(collation)));
 
     /// <summary>
     ///     A table option written after the table's definition, <c>name=value</c> (<c>ENGINE</c>, <c>ROW_FORMAT</c>,

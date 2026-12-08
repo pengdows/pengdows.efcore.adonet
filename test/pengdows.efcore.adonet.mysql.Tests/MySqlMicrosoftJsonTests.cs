@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using pengdows.efcore.adonet.mysql.Json.Microsoft;
 
 namespace pengdows.efcore.adonet.mysql.Tests;
@@ -59,7 +61,7 @@ public class MySqlMicrosoftJsonTests
 
     private static CustomerContext Context(bool mariaDb = false)
         => new(new DbContextOptionsBuilder<CustomerContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance).UseMicrosoftJson())
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance).UseMicrosoftJson())
             .Isolated("microsoft-json " + mariaDb)
             .Options);
 
@@ -71,6 +73,64 @@ public class MySqlMicrosoftJsonTests
 
         Assert.Contains("`Address` json NOT NULL", script);
         Assert.Contains("`Profile` json NOT NULL", script, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Json_document_code_literal_is_reconstructible()
+    {
+        using var context = Context();
+        var mapping = context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(JsonDocument))!;
+        var code = mapping.GenerateCodeLiteral(JsonDocument.Parse("{\"name\":\"Ada\"}"))!.ToString();
+
+        Assert.Contains("Parse(", code);
+        Assert.Contains("Ada", code);
+    }
+
+    [Fact]
+    public void Json_element_code_literal_is_reconstructible()
+    {
+        using var context = Context();
+        using var document = JsonDocument.Parse("{\"name\":\"Ada\"}");
+        var mapping = context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(JsonElement))!;
+        var code = mapping.GenerateCodeLiteral(document.RootElement)!.ToString();
+
+        Assert.Contains("Parse(", code);
+        Assert.Contains("RootElement", code);
+        Assert.Contains("Ada", code);
+    }
+
+    [Fact]
+    public void Document_and_element_sql_literals_are_quoted_json_text()
+    {
+        using var context = Context();
+        using var document = JsonDocument.Parse("{\"name\":\"Ada\"}");
+        var mappings = context.GetService<IRelationalTypeMappingSource>();
+        var documentLiteral = mappings.FindMapping(typeof(JsonDocument))!.GenerateSqlLiteral(document);
+        var elementLiteral = mappings.FindMapping(typeof(JsonElement))!.GenerateSqlLiteral(document.RootElement);
+
+        Assert.Equal(MySqlDialect.Instance.Sql.StringLiteral("{\"name\":\"Ada\"}"), documentLiteral);
+        Assert.Equal(documentLiteral, elementLiteral);
+    }
+
+    [Fact]
+    public void Poco_sql_literal_serializes_the_value_as_json()
+    {
+        using var context = Context();
+        var value = new Address { City = "Oslo", Zip = "0150" };
+        var mapping = context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(Address), "json")!;
+        var literal = mapping.GenerateSqlLiteral(value);
+
+        Assert.Equal(MySqlDialect.Instance.Sql.StringLiteral(JsonSerializer.Serialize(value)), literal);
+    }
+
+    [Fact]
+    public void Json_string_sql_literal_preserves_the_json_string_quotes()
+    {
+        using var context = Context();
+        const string json = "\"Ada\"";
+        var mapping = context.GetService<IRelationalTypeMappingSource>().FindMapping(typeof(string), "json")!;
+
+        Assert.Equal(MySqlDialect.Instance.Sql.StringLiteral(json), mapping.GenerateSqlLiteral(json));
     }
 
     [Theory]
@@ -174,7 +234,7 @@ public class MySqlMicrosoftJsonTests
         bool tracked)
     {
         var options = new DbContextOptionsBuilder().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseMicrosoftJson(everyColumn))
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseMicrosoftJson(everyColumn))
             .Isolated("microsoft-json " + everyColumn)
             .Options;
         using var context = perProperty ? new TrackedCustomerContext(options) : new CustomerContext(options);

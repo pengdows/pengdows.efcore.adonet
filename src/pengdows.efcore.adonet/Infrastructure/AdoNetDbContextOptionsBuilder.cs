@@ -10,6 +10,14 @@ public class AdoNetDbContextOptionsBuilder(DbContextOptionsBuilder optionsBuilde
     public virtual AdoNetDbContextOptionsBuilder UseDialect(IAdoNetDialect dialect)
         => WithOption(e => e.WithDialect(dialect));
 
+    /// <summary>Transforms the selected dialect while preserving its provider and server-version configuration.</summary>
+    public virtual AdoNetDbContextOptionsBuilder UseDialect(Func<IAdoNetDialect, IAdoNetDialect> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        return WithOption(e => e.WithDialect(configure(e.Dialect)
+            ?? throw new InvalidOperationException("The dialect configuration returned null.")));
+    }
+
     /// <summary>
     ///     Writes <c>NULLS FIRST</c> (ascending) or <c>NULLS LAST</c> (descending) on every ORDER BY, so nulls sort as in .NET and
     ///     SQL Server (Behaviour reference (not copied): https://github.com/dotnet/efcore/blob/v10.0.11/src/EFCore.SqlServer/Query/Internal/SqlServerQuerySqlGenerator.cs): for a database whose own default is the other way, and that takes the syntax (PostgreSQL, DuckDB). EF's

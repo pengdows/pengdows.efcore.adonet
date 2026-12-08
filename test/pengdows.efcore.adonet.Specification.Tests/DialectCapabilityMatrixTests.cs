@@ -28,7 +28,7 @@ public sealed class DialectCapabilityMatrixTests
         yield return ["SQL Server", SqlServerDialect.Instance, false, false, true, false];
         yield return ["PostgreSQL", PostgreSqlDialect.Instance, true, true, false, true];
         yield return ["MySQL", MySqlDialect.Instance, false, false, false, false];
-        yield return ["SQLite", SqliteDialect.Instance, true, false, false, false];
+        yield return ["SQLite", SqliteDialect.Instance, true, false, true, false];
         yield return ["DuckDB", DuckDbDialect.Instance, true, false, false, false];
         yield return ["FlatFile", FlatFileDialect.Instance, true, false, false, false];
     }

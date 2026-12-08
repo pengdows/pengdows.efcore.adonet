@@ -26,6 +26,14 @@ internal sealed class AdoNetEvaluatableExpressionFilter(
             return false;
         }
 
+        if ((expression is MethodCallExpression { Method.DeclaringType: var declaringType, Method.Name: var methodName })
+            && (declaringType == typeof(Guid))
+            && (methodName == nameof(Guid.CreateVersion7))
+            && (dialect.Functions.NewGuidV7 != null))
+        {
+            return false;
+        }
+
         return base.IsEvaluatableExpression(expression, model);
     }
 

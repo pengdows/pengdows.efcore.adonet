@@ -75,6 +75,8 @@ public sealed class SqlServerDialect : AdoNetDialect
             .TryAdd<Microsoft.EntityFrameworkCore.Metadata.IRelationalAnnotationProvider, SqlServerAnnotationProvider>()
             .TryAdd<IMigrationsAnnotationProvider, SqlServerMigrationsAnnotationProvider>()
             .TryAdd<Microsoft.EntityFrameworkCore.ValueGeneration.IValueGeneratorSelector, SqlServerValueGeneratorSelector>();
+        new EntityFrameworkRelationalServicesBuilder(services)
+            .TryAdd<IHistoryRepository, SqlServerHistoryRepository>();
         services.TryAddSingleton<SqlServerHiLoStates>();
         services.TryAddScoped<IAdoNetBulkLoader, SqlServerBulkLoader>();
     }
@@ -83,6 +85,8 @@ public sealed class SqlServerDialect : AdoNetDialect
 internal sealed class SqlServerSql(int compatibilityLevel) : AnsiSqlDialect
 {
     private const string LockResource = "__EFMigrationsLock";
+
+    public override string StartTransactionStatement => "BEGIN TRANSACTION;";
 
     // An application lock held by the session: sp_getapplock waits up to the timeout and yields 1 on a grant (its non-negative
     // return), and the session keeps the lock until it is released or its connection closes.

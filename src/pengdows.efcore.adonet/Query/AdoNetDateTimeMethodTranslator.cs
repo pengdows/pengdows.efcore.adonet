@@ -27,6 +27,20 @@ internal class AdoNetDateTimeMethodTranslator(
             return null;
         }
 
+        // SQLite's official provider does not translate DateTimeOffset methods. Keeping them in the client projection
+        // preserves the stored ticks and offset, which SQLite's millisecond-resolution STRFTIME cannot preserve.
+        if ((type == typeof(DateTimeOffset)) && (functions.OffsetDateTime is null))
+        {
+            return null;
+        }
+
+        // TimeOnly arithmetic needs a native time operation; AddMicroseconds is for DateTime and must not be used as
+        // a substitute for TimeOnly.AddHours/AddMinutes on dialects that have no time arithmetic syntax.
+        if ((type == typeof(TimeOnly)) && (functions.AddTime is null) && method.Name.StartsWith("Add", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
         if (instance == null)
         {
             var conversion = (type, method.Name, arguments.Count == 1 ? arguments[0].Type : null) switch

@@ -119,3 +119,48 @@ Regenerate a file with, for example:
 
     python3 -I tools/upstream-inventory.py "Pomelo.EntityFrameworkCore.MySql 9.0.1" <pomelo-checkout> docs/upstream-tests/mysql-pomelo.tsv \
         test/EFCore.MySql.FunctionalTests test/EFCore.MySql.Tests test/EFCore.MySql.IntegrationTests
+
+## SQLite inventory gate
+
+`sqlite-coverage.tsv` maps each active SQLite provider-owned behavior in
+`TESTS.tsv` to a local test area. `sqlite-test-plan.tsv` expands those rows into
+the complete behavior test plan: upstream test methods, their assertion
+summaries, a proposed local fact name, and whether that fact exists. Regenerate
+it after updating the reviewed crosswalk with:
+
+```bash
+python3 -I tools/sqlite-parity-plan.py
+```
+
+The SQLite test project runs
+`SqliteUpstreamCoverageGateTests`, which fails if the upstream method or
+behavior counts change, a behavior is missing or duplicated in the crosswalk,
+or a mapped area has no executable local xUnit tests. Its parity completion
+test also fails and lists every behavior without a directly named local fact.
+Run it with:
+
+```bash
+dotnet test test/pengdows.efcore.adonet.sqlite.Tests --no-restore
+```
+
+Rows marked `suite-mapped` link an upstream behavior to a relevant local suite;
+they do not claim a direct port. Rows marked `behavior-tested` name specific
+local xUnit facts, and the gate resolves those names through reflection so a
+missing or renamed test fails the project. The SQLite generated specification
+tests and paired reference comparisons are additional evidence recorded in
+`docs/UPSTREAM_PROVIDER_AUDIT.md`.
+
+## Pomelo MySQL inventory gate
+
+`mysql-pomelo-coverage.tsv` and `mysql-pomelo-test-plan.tsv` track every active
+behavior in the Pomelo EF10 provider-owned test inventory. The current inventory
+contains 629 active methods across 526 behavior keys. A row counts as covered
+only when it names direct local test facts in `local_tests`; a broad suite link
+does not count as parity evidence. `MySqlPomeloCoverageGateTests` checks that the
+crosswalk preserves all source methods and fails the completion check while any
+behavior remains `test-needed`.
+
+The baseline includes Pomelo's EF10 development checkout at
+`1217f926`; it is a behavior-discovery source, not a released compatibility
+oracle. Keep engine limitations and deliberate API differences explicitly
+classified in the coverage row notes.

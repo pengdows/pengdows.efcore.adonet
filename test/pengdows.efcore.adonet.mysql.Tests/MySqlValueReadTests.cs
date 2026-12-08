@@ -7,7 +7,8 @@ namespace pengdows.efcore.adonet.mysql.Tests;
 ///     Values Oracle's MySql.Data reads as another CLR type than EF asks for, read as MySqlConnector reads them. MySQL's CAST
 ///     has no TINYINT or SMALLINT, so an integer read out of JSON, or any expression, arrives as BIGINT or BIGINT UNSIGNED
 ///     whatever CLR type EF reads it as: MySql.Data casts its own value type and throws (MySqlUInt64 to MySqlByte). And it
-///     reads DATE and TIME only as DateTime and TimeSpan, not DateOnly and TimeOnly.
+///     reads DATE and TIME only as DateTime and TimeSpan, not DateOnly and TimeOnly. Its DateTimeOffset typed read parses
+///     the value's string form and loses fractional seconds, so that is normalized from the driver's DateTime value too.
 ///     Provider-only: the drivers are MySQL's; run against both.
 /// </summary>
 public abstract class MySqlValueReadTests<TFixture>(TFixture fixture) : IClassFixture<TFixture>
@@ -45,6 +46,15 @@ public abstract class MySqlValueReadTests<TFixture>(TFixture fixture) : IClassFi
     {
         Assert.Equal(new DateOnly(2026, 10, 28), await Read<DateOnly>("SELECT CAST('2026-10-28' AS DATE) AS `Value`", buffered));
         Assert.Equal(new TimeOnly(13, 14, 15), await Read<TimeOnly>("SELECT CAST('13:14:15' AS TIME) AS `Value`", buffered));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Date_time_offsets_keep_microseconds(bool buffered)
+    {
+        var expected = new DateTimeOffset(1998, 5, 4, 15, 30, 10, TimeSpan.Zero).AddTicks(1_234_560);
+        Assert.Equal(expected, await Read<DateTimeOffset>("SELECT CAST('1998-05-04 15:30:10.123456' AS DATETIME(6)) AS `Value`", buffered));
     }
 
     [Fact]

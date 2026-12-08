@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -36,17 +38,50 @@ public enum MySqlCommonJsonChangeTrackingOptions
 internal sealed class MySqlJsonTextMapping : StringTypeMapping
 {
     private readonly ISqlDialect _sql;
+    private readonly Type _clrType;
 
-    public MySqlJsonTextMapping(string storeType, ISqlDialect sql)
+    public MySqlJsonTextMapping(string storeType, ISqlDialect sql, Type clrType)
         : base(storeType, System.Data.DbType.String, unicode: true)
-        => _sql = sql;
+    {
+        _sql = sql;
+        _clrType = clrType;
+    }
 
-    private MySqlJsonTextMapping(RelationalTypeMappingParameters parameters, ISqlDialect sql)
+    private MySqlJsonTextMapping(RelationalTypeMappingParameters parameters, ISqlDialect sql, Type clrType)
         : base(parameters)
-        => _sql = sql;
+    {
+        _sql = sql;
+        _clrType = clrType;
+    }
 
     protected override RelationalTypeMapping Clone(RelationalTypeMappingParameters parameters)
-        => new MySqlJsonTextMapping(parameters, _sql);
+        => new MySqlJsonTextMapping(parameters, _sql, _clrType);
+
+    public override Expression GenerateCodeLiteral(object value)
+    {
+        var text = value switch
+        {
+            JsonDocument document => document.RootElement.GetRawText(),
+            JsonElement element => element.GetRawText(),
+            _ => System.Text.Json.JsonSerializer.Serialize(value)
+        };
+        var literal = Expression.Constant(text);
+        var parse = Expression.Call(
+            typeof(JsonDocument).GetMethod(nameof(JsonDocument.Parse), [typeof(string), typeof(JsonDocumentOptions)])!,
+            literal,
+            Expression.Default(typeof(JsonDocumentOptions)));
+        if (_clrType == typeof(JsonDocument))
+        {
+            return parse;
+        }
+
+        if (_clrType == typeof(JsonElement))
+        {
+            return Expression.Property(parse, nameof(JsonDocument.RootElement));
+        }
+
+        return Expression.Call(typeof(System.Text.Json.JsonSerializer), nameof(System.Text.Json.JsonSerializer.Deserialize), [_clrType], literal);
+    }
 
     protected override string GenerateNonNullSqlLiteral(object value)
         => _sql.StringLiteral((string)value);
@@ -85,7 +120,7 @@ internal abstract class MySqlJsonMappingSourcePlugin(ISqlDialect sql) : IRelatio
             return null;
         }
 
-        return (RelationalTypeMapping)new MySqlJsonTextMapping(storeType ?? json.StoreType, sql).WithComposedConverter(Converter(type), Comparer(type));
+        return (RelationalTypeMapping)new MySqlJsonTextMapping(storeType ?? json.StoreType, sql, type).WithComposedConverter(Converter(type), Comparer(type));
     }
 
     // Not a string, a scalar, or a collection of scalars.

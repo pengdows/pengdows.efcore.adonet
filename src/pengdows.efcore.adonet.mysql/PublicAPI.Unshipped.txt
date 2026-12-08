@@ -1,156 +1,195 @@
 #nullable enable
+Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ByteIdentityColumnWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ColumnFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ColumnNotNamedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ColumnSkipped -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.DecimalTypeDefaultWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.DefaultSchemaFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.DefaultValueNotSupportedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyColumnFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyColumnMissingWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyColumnNotNamedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyColumnsNotMappedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyNotNamedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyPrincipalColumnMissingWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyReferencesMissingPrincipalTableWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ForeignKeyTableMissingWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.IndexColumnFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.IndexColumnNotNamedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.IndexColumnSkipped -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.IndexColumnsNotMappedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.IndexFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.IndexNotNamedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.IndexTableMissingWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.MissingSchemaWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.MissingTableWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.PrimaryKeyFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.ReflexiveConstraintIgnored -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.SequenceFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.SequenceNotNamedWarning -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.TableFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.TableSkipped -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.TypeAliasFound -> Microsoft.Extensions.Logging.EventId
+static readonly Microsoft.EntityFrameworkCore.Diagnostics.MySqlEventId.UniqueConstraintFound -> Microsoft.Extensions.Logging.EventId
+override pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.ConfigureDesignTimeServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> void
+override pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.CreateDatabaseModelFactory() -> Microsoft.EntityFrameworkCore.Scaffolding.IDatabaseModelFactory?
+override pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.UseProvider.get -> System.Reflection.MethodInfo!
 override pengdows.efcore.adonet.mysql.MySqlDialect.Capabilities.get -> pengdows.efcore.adonet.IDatabaseCapabilities!
 override pengdows.efcore.adonet.mysql.MySqlDialect.ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
 override pengdows.efcore.adonet.mysql.MySqlDialect.Name.get -> string!
+override pengdows.efcore.adonet.mysql.MySqlDialect.SchemaReader.get -> pengdows.efcore.adonet.Scaffolding.SchemaReader!
 override pengdows.efcore.adonet.mysql.MySqlDialect.Sql.get -> pengdows.efcore.adonet.ISqlDialect!
 override pengdows.efcore.adonet.mysql.MySqlDialect.TypeMappings.get -> pengdows.efcore.adonet.ITypeMappingDialect!
+pengdows.efcore.adonet.mysql.DelegationModes
+pengdows.efcore.adonet.mysql.DelegationModes.ApplyToAll = pengdows.efcore.adonet.mysql.DelegationModes.ApplyToDatabases | pengdows.efcore.adonet.mysql.DelegationModes.ApplyToTables | pengdows.efcore.adonet.mysql.DelegationModes.ApplyToColumns -> pengdows.efcore.adonet.mysql.DelegationModes
+pengdows.efcore.adonet.mysql.DelegationModes.ApplyToColumns = 4 -> pengdows.efcore.adonet.mysql.DelegationModes
+pengdows.efcore.adonet.mysql.DelegationModes.ApplyToDatabases = 1 -> pengdows.efcore.adonet.mysql.DelegationModes
+pengdows.efcore.adonet.mysql.DelegationModes.ApplyToTables = 2 -> pengdows.efcore.adonet.mysql.DelegationModes
+pengdows.efcore.adonet.mysql.DelegationModes.Default = 0 -> pengdows.efcore.adonet.mysql.DelegationModes
 pengdows.efcore.adonet.mysql.MySQLCharsetAttribute
 pengdows.efcore.adonet.mysql.MySQLCharsetAttribute.Charset.get -> string!
 pengdows.efcore.adonet.mysql.MySQLCharsetAttribute.MySQLCharsetAttribute(string! charset) -> void
 pengdows.efcore.adonet.mysql.MySQLCollationAttribute
 pengdows.efcore.adonet.mysql.MySQLCollationAttribute.Collation.get -> string!
 pengdows.efcore.adonet.mysql.MySQLCollationAttribute.MySQLCollationAttribute(string! collation) -> void
+pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
+pengdows.efcore.adonet.mysql.MySQLMatchSearchMode.Boolean = 2 -> pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
+pengdows.efcore.adonet.mysql.MySQLMatchSearchMode.NaturalLanguage = 0 -> pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
+pengdows.efcore.adonet.mysql.MySQLMatchSearchMode.NaturalLanguageWithQueryExpansion = 1 -> pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
+pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
+pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy.ComputedColumn = 2 -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
+pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy.IdentityColumn = 1 -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
+pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy.None = 0 -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
+pengdows.efcore.adonet.mysql.MySqlBooleanType
+pengdows.efcore.adonet.mysql.MySqlBooleanType.Bit1 = 2 -> pengdows.efcore.adonet.mysql.MySqlBooleanType
+pengdows.efcore.adonet.mysql.MySqlBooleanType.Default = 0 -> pengdows.efcore.adonet.mysql.MySqlBooleanType
+pengdows.efcore.adonet.mysql.MySqlBooleanType.None = 3 -> pengdows.efcore.adonet.mysql.MySqlBooleanType
+pengdows.efcore.adonet.mysql.MySqlBooleanType.TinyInt1 = 1 -> pengdows.efcore.adonet.mysql.MySqlBooleanType
 pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions
 pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions.FullHierarchyOptimizedFast = 1 -> pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions
 pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions.FullHierarchyOptimizedSemantically = 2 -> pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions
 pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions.FullHierarchySemantically = 3 -> pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions
 pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions.RootPropertyOnly = 0 -> pengdows.efcore.adonet.mysql.MySqlCommonJsonChangeTrackingOptions
+pengdows.efcore.adonet.mysql.MySqlDateTimeType
+pengdows.efcore.adonet.mysql.MySqlDateTimeType.DateTime = 1 -> pengdows.efcore.adonet.mysql.MySqlDateTimeType
+pengdows.efcore.adonet.mysql.MySqlDateTimeType.DateTime6 = 2 -> pengdows.efcore.adonet.mysql.MySqlDateTimeType
+pengdows.efcore.adonet.mysql.MySqlDateTimeType.Default = 0 -> pengdows.efcore.adonet.mysql.MySqlDateTimeType
+pengdows.efcore.adonet.mysql.MySqlDateTimeType.Timestamp = 4 -> pengdows.efcore.adonet.mysql.MySqlDateTimeType
+pengdows.efcore.adonet.mysql.MySqlDateTimeType.Timestamp6 = 3 -> pengdows.efcore.adonet.mysql.MySqlDateTimeType
 pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions
+pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.ClrBoolean.get -> pengdows.efcore.adonet.mysql.MySqlBooleanType
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.ClrDateTime.get -> pengdows.efcore.adonet.mysql.MySqlDateTimeType
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.ClrDateTimeOffset.get -> pengdows.efcore.adonet.mysql.MySqlDateTimeType
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.ClrTimeOnlyPrecision.get -> int?
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.ClrTimeSpan.get -> pengdows.efcore.adonet.mysql.MySqlTimeSpanType
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.MySqlDefaultDataTypeMappings() -> void
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.WithClrBoolean(pengdows.efcore.adonet.mysql.MySqlBooleanType type) -> pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.WithClrDateTime(pengdows.efcore.adonet.mysql.MySqlDateTimeType type) -> pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.WithClrDateTimeOffset(pengdows.efcore.adonet.mysql.MySqlDateTimeType type) -> pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.WithClrTimeOnly(int? precision) -> pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!
+pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings.WithClrTimeSpan(pengdows.efcore.adonet.mysql.MySqlTimeSpanType type) -> pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!
+pengdows.efcore.adonet.mysql.MySqlDesignTimeServices
+pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.MySqlDesignTimeServices() -> void
 pengdows.efcore.adonet.mysql.MySqlDialect
+pengdows.efcore.adonet.mysql.MySqlDialect.SchemaBehavior.get -> pengdows.efcore.adonet.mysql.MySqlSchemaBehavior
+pengdows.efcore.adonet.mysql.MySqlDialect.ServerFeatures.get -> pengdows.efcore.adonet.mysql.MySqlServerFeatures!
 pengdows.efcore.adonet.mysql.MySqlDialect.ServerVersion.get -> System.Version?
+pengdows.efcore.adonet.mysql.MySqlDialect.WithDefaultDataTypeMappings(System.Func<pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!, pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!>! configure) -> pengdows.efcore.adonet.mysql.MySqlDialect!
+pengdows.efcore.adonet.mysql.MySqlDialect.WithSchemaBehavior(pengdows.efcore.adonet.mysql.MySqlSchemaBehavior behavior, System.Func<string!, string!, string!>? translator = null) -> pengdows.efcore.adonet.mysql.MySqlDialect!
+pengdows.efcore.adonet.mysql.MySqlDialect.WithStringComparisonTranslations(bool enable = true) -> pengdows.efcore.adonet.mysql.MySqlDialect!
 pengdows.efcore.adonet.mysql.MySqlDropPrimaryKeyAndRecreateForeignKeysOperation
 pengdows.efcore.adonet.mysql.MySqlDropPrimaryKeyAndRecreateForeignKeysOperation.MySqlDropPrimaryKeyAndRecreateForeignKeysOperation() -> void
 pengdows.efcore.adonet.mysql.MySqlDropUniqueConstraintAndRecreateForeignKeysOperation
 pengdows.efcore.adonet.mysql.MySqlDropUniqueConstraintAndRecreateForeignKeysOperation.MySqlDropUniqueConstraintAndRecreateForeignKeysOperation() -> void
-pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
-pengdows.efcore.adonet.mysql.MySQLMatchSearchMode.Boolean = 2 -> pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
-pengdows.efcore.adonet.mysql.MySQLMatchSearchMode.NaturalLanguage = 0 -> pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
-pengdows.efcore.adonet.mysql.MySQLMatchSearchMode.NaturalLanguageWithQueryExpansion = 1 -> pengdows.efcore.adonet.mysql.MySQLMatchSearchMode
-pengdows.efcore.adonet.mysql.MySqlMetadataExtensions
-pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions
-pengdows.efcore.adonet.mysql.MySqlOracleAliases
-pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
-pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy.ComputedColumn = 2 -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
-pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy.IdentityColumn = 1 -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
-pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy.None = 0 -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.RegisterDialect() -> void
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbConnection! connection, bool contextOwnsConnection = false, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbDataSource! dataSource, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbConnection! connection, bool contextOwnsConnection = false, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbDataSource! dataSource, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
-static pengdows.efcore.adonet.mysql.MySqlDialect.AutoDetect(System.Data.Common.DbProviderFactory! factory, string! connectionString) -> pengdows.efcore.adonet.mysql.MySqlDialect!
-static pengdows.efcore.adonet.mysql.MySqlDialect.AutoDetectAsync(System.Data.Common.DbProviderFactory! factory, string! connectionString, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<pengdows.efcore.adonet.mysql.MySqlDialect!>!
-static pengdows.efcore.adonet.mysql.MySqlDialect.ForServerVersion(System.Version! version, bool mariaDb = false) -> pengdows.efcore.adonet.mysql.MySqlDialect!
-static pengdows.efcore.adonet.mysql.MySqlDialect.FromServerVersion(System.Data.Common.DbConnection! connection) -> pengdows.efcore.adonet.mysql.MySqlDialect!
-static pengdows.efcore.adonet.mysql.MySqlDialect.FromServerVersion(System.Data.Common.DbConnection! connection, string! versionComment) -> pengdows.efcore.adonet.mysql.MySqlDialect!
-static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.Match(this Microsoft.EntityFrameworkCore.DbFunctions! _, string![]! properties, string! pattern, pengdows.efcore.adonet.mysql.MySQLMatchSearchMode searchMode) -> double
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.CanSetCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! modelBuilder, string? charSet, bool fromDataAnnotation = false) -> bool
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.FullTextParser(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyTypeBase! typeBase) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyTypeBase! typeBase) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollationConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetFullTextParserConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetIsFullTextConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetIsSpatialConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetPrefixLengthConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetPrefixLengthConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionKey! key) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetTableOptions(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> System.Collections.Generic.Dictionary<string!, string!>!
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetTableOptionsConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property, Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject = default(Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier)) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! modelBuilder, string? charSet, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleAutoIncrementColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleComputedColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleCurrentTimestampColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleIdentityColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsFullText(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> bool?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsSpatial(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> bool?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.PrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> int[]?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.PrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyKey! key) -> int[]?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, string? charSet, bool fromDataAnnotation = false) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, string? charSet) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, string? charSet) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollation(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, string? collation, bool fromDataAnnotation = false) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollation(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, string? collation) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetFullTextParser(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, string? value, bool fromDataAnnotation = false) -> string?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetFullTextParser(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, string? value) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsFullText(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, bool? value, bool fromDataAnnotation = false) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsFullText(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, bool? value) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsSpatial(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, bool? value, bool fromDataAnnotation = false) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsSpatial(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, bool? value) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, int[]? values, bool fromDataAnnotation = false) -> int[]?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IConventionKey! key, int[]? values, bool fromDataAnnotation = false) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, int[]? values) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IMutableKey! key, int[]? values) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetTableOptions(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, System.Collections.Generic.Dictionary<string!, string!>? options, bool fromDataAnnotation = false) -> System.Collections.Generic.Dictionary<string!, string!>?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetTableOptions(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, System.Collections.Generic.Dictionary<string!, string!>? options) -> void
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
-static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value) -> void
-static pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions.DropPrimaryKey(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! name, string! table, string? schema = null, bool recreateForeignKeys = false) -> Microsoft.EntityFrameworkCore.Migrations.Operations.Builders.OperationBuilder<pengdows.efcore.adonet.mysql.MySqlDropPrimaryKeyAndRecreateForeignKeysOperation!>!
-static pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions.DropUniqueConstraint(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! name, string! table, string? schema = null, bool recreateForeignKeys = false) -> Microsoft.EntityFrameworkCore.Migrations.Operations.Builders.OperationBuilder<pengdows.efcore.adonet.mysql.MySqlDropUniqueConstraintAndRecreateForeignKeysOperation!>!
-static pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions.IsMySql(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder) -> bool
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.AutoIncrementColumns(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsFullText(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, bool fullText = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsFullText<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, bool fullText = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsSpatial(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsSpatial<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCollation<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.AddEntityFrameworkMySQL(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.AddMySQLServer<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? sqlServerOptionsAction = null, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>? optionsAction = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.EnableRetryOnFailure(this pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder! optionsBuilder, int maxRetryCount, System.TimeSpan maxRetryDelay, System.Collections.Generic.ICollection<int>? errorNumbersToAdd) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCharset(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string! charset) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCharset(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! charset) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasDefaultValue(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, object? value = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasDefaultValueSql(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! sql) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbConnection! connection, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbConnection! connection, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
-static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQLAutoIncrementColumn(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! typeName) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlUpsertExtensions.UpsertAsync<TEntity>(this Microsoft.EntityFrameworkCore.DbContext! context, TEntity! entity, string![]! keyProperties, string![]? updateProperties = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static readonly pengdows.efcore.adonet.mysql.MySqlDialect.Instance -> pengdows.efcore.adonet.mysql.MySqlDialect!
-static readonly pengdows.efcore.adonet.mysql.MySqlDialect.NoBackslashEscapes -> pengdows.efcore.adonet.mysql.MySqlDialect!
-static readonly pengdows.efcore.adonet.mysql.MySqlDialect.SingleStore -> pengdows.efcore.adonet.mysql.MySqlDialect!
-override pengdows.efcore.adonet.mysql.MySqlDialect.SchemaReader.get -> pengdows.efcore.adonet.Scaffolding.SchemaReader!
-pengdows.efcore.adonet.mysql.MySqlDesignTimeServices
-pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.MySqlDesignTimeServices() -> void
 pengdows.efcore.adonet.mysql.MySqlFullTextExtensions
+pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions
 pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions
 pengdows.efcore.adonet.mysql.MySqlMatchSearchMode
-pengdows.efcore.adonet.mysql.MySqlUpsertExtensions
 pengdows.efcore.adonet.mysql.MySqlMatchSearchMode.Boolean = 2 -> pengdows.efcore.adonet.mysql.MySqlMatchSearchMode
 pengdows.efcore.adonet.mysql.MySqlMatchSearchMode.NaturalLanguage = 0 -> pengdows.efcore.adonet.mysql.MySqlMatchSearchMode
 pengdows.efcore.adonet.mysql.MySqlMatchSearchMode.NaturalLanguageWithQueryExpansion = 1 -> pengdows.efcore.adonet.mysql.MySqlMatchSearchMode
+pengdows.efcore.adonet.mysql.MySqlMetadataExtensions
+pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions
+pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions
+pengdows.efcore.adonet.mysql.MySqlOracleAliases
+pengdows.efcore.adonet.mysql.MySqlSchemaBehavior
+pengdows.efcore.adonet.mysql.MySqlSchemaBehavior.Ignore = 1 -> pengdows.efcore.adonet.mysql.MySqlSchemaBehavior
+pengdows.efcore.adonet.mysql.MySqlSchemaBehavior.Throw = 0 -> pengdows.efcore.adonet.mysql.MySqlSchemaBehavior
+pengdows.efcore.adonet.mysql.MySqlSchemaBehavior.Translate = 2 -> pengdows.efcore.adonet.mysql.MySqlSchemaBehavior
+pengdows.efcore.adonet.mysql.MySqlServerFeatures
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.ColumnSrid.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.DescendingIndexes.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.DistanceSphere.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.ForShareSyntax.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.ExpressionDefaults.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.GeographicDistance.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.GeometryAxisOrder.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.JsonEquals.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.JsonTable.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.LateralJoins.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.LockingNoWait.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.LockingSkipLocked.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.OuterReferencesInDerivedTables.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.RegexpFunctions.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.RenameColumn.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.TableValueConstructor.get -> bool
+pengdows.efcore.adonet.mysql.MySqlServerFeatures.WindowFunctions.get -> bool
+pengdows.efcore.adonet.mysql.MySqlTimeSpanType
+pengdows.efcore.adonet.mysql.MySqlTimeSpanType.Default = 0 -> pengdows.efcore.adonet.mysql.MySqlTimeSpanType
+pengdows.efcore.adonet.mysql.MySqlTimeSpanType.Time = 1 -> pengdows.efcore.adonet.mysql.MySqlTimeSpanType
+pengdows.efcore.adonet.mysql.MySqlTimeSpanType.Time6 = 2 -> pengdows.efcore.adonet.mysql.MySqlTimeSpanType
+pengdows.efcore.adonet.mysql.MySqlUpsertExtensions
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.DefaultDataTypeMappings(this pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder! optionsBuilder, System.Func<pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!, pengdows.efcore.adonet.mysql.MySqlDefaultDataTypeMappings!>! configure) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.EnableStringComparisonTranslations(this pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder! optionsBuilder, bool enable = true) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.LimitKeyedOrIndexedStringColumnLength(this pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder! optionsBuilder, int? maxKeyBytes = 3072) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
+pengdows.efcore.adonet.mysql.MySqlDialect.WithKeyLengthLimit(int? maxKeyBytes) -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.RegisterDialect() -> void
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.SchemaBehavior(this pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder! optionsBuilder, pengdows.efcore.adonet.mysql.MySqlSchemaBehavior behavior, System.Func<string!, string!, string!>? translator = null) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbConnection! connection, bool contextOwnsConnection = false, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbDataSource! dataSource, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbConnection! connection, bool contextOwnsConnection = false, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbDataSource! dataSource, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly dateOnly, string! fromTimeZone, string! toTimeZone) -> System.DateOnly?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly dateOnly, string! toTimeZone) -> System.DateOnly?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly? dateOnly, string! fromTimeZone, string! toTimeZone) -> System.DateOnly?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly? dateOnly, string! toTimeZone) -> System.DateOnly?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime dateTime, string! fromTimeZone, string! toTimeZone) -> System.DateTime?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime dateTime, string! toTimeZone) -> System.DateTime?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime? dateTime, string! fromTimeZone, string! toTimeZone) -> System.DateTime?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime? dateTime, string! toTimeZone) -> System.DateTime?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTimeOffset dateTimeOffset, string! toTimeZone) -> System.DateTime?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTimeOffset? dateTimeOffset, string! toTimeZone) -> System.DateTime?
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Degrees(this Microsoft.EntityFrameworkCore.DbFunctions! _, double radians) -> double
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Degrees(this Microsoft.EntityFrameworkCore.DbFunctions! _, float radians) -> float
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Hex<T>(this Microsoft.EntityFrameworkCore.DbFunctions! _, T value) -> string!
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Like<T>(this Microsoft.EntityFrameworkCore.DbFunctions! _, T matchExpression, string! pattern) -> bool
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Like<T>(this Microsoft.EntityFrameworkCore.DbFunctions! _, T matchExpression, string! pattern, string! escapeCharacter) -> bool
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Radians(this Microsoft.EntityFrameworkCore.DbFunctions! _, double degrees) -> double
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Radians(this Microsoft.EntityFrameworkCore.DbFunctions! _, float degrees) -> float
+static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Unhex(this Microsoft.EntityFrameworkCore.DbFunctions! _, string! value) -> string!
+static pengdows.efcore.adonet.mysql.MySqlDialect.AutoDetect(System.Data.Common.DbProviderFactory! factory, string! connectionString) -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static pengdows.efcore.adonet.mysql.MySqlDialect.AutoDetectAsync(System.Data.Common.DbProviderFactory! factory, string! connectionString, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<pengdows.efcore.adonet.mysql.MySqlDialect!>!
+static pengdows.efcore.adonet.mysql.MySqlDialect.ForServerVersion(System.Version! version, bool mariaDb = false) -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static pengdows.efcore.adonet.mysql.MySqlDialect.ForServerVersion(System.Version! version, bool mariaDb, bool backslashEscapes) -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static pengdows.efcore.adonet.mysql.MySqlDialect.FromServerVersion(System.Data.Common.DbConnection! connection) -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static pengdows.efcore.adonet.mysql.MySqlDialect.FromServerVersion(System.Data.Common.DbConnection! connection, string! versionComment) -> pengdows.efcore.adonet.mysql.MySqlDialect!
 static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.IsFullText(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, bool fullText = true, string? parser = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
 static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.IsFullText<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, bool fullText = true, string? parser = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
 static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.IsMatch(this Microsoft.EntityFrameworkCore.DbFunctions! _, string! property, string! pattern, pengdows.efcore.adonet.mysql.MySqlMatchSearchMode searchMode) -> bool
+static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.IsMatch(this Microsoft.EntityFrameworkCore.DbFunctions! _, string![]! properties, string! pattern, pengdows.efcore.adonet.mysql.MySqlMatchSearchMode searchMode) -> bool
 static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.Match(this Microsoft.EntityFrameworkCore.DbFunctions! _, string! property, string! pattern, pengdows.efcore.adonet.mysql.MySqlMatchSearchMode searchMode) -> double
-static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForUpdate<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
-static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForShare<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
-static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForUpdateNoWait<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
-static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForUpdateSkipLocked<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
-pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! charSet) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, string! charSet) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, params int[]! prefixLengths) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasPrefixLength<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, params int[]! prefixLengths) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.IsSpatial(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.IsSpatial<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
-static readonly pengdows.efcore.adonet.mysql.MySqlDialect.MariaDb -> pengdows.efcore.adonet.mysql.MySqlDialect!
-pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions
+static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.Match(this Microsoft.EntityFrameworkCore.DbFunctions! _, string![]! properties, string! pattern, pengdows.efcore.adonet.mysql.MySQLMatchSearchMode searchMode) -> double
+static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.Match(this Microsoft.EntityFrameworkCore.DbFunctions! _, string![]! properties, string! pattern, pengdows.efcore.adonet.mysql.MySqlMatchSearchMode searchMode) -> double
 static pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions.AsJson(this Microsoft.EntityFrameworkCore.DbFunctions! _, string! value) -> string!
 static pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions.JsonContains(this Microsoft.EntityFrameworkCore.DbFunctions! _, object! json, object! candidate) -> bool
 static pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions.JsonContains(this Microsoft.EntityFrameworkCore.DbFunctions! _, object! json, object! candidate, string? path) -> bool
@@ -165,64 +204,177 @@ static pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions.JsonSearchAny
 static pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions.JsonSearchAny(this Microsoft.EntityFrameworkCore.DbFunctions! _, object! json, string! searchString, string! path, string? escapeChar) -> bool
 static pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions.JsonType(this Microsoft.EntityFrameworkCore.DbFunctions! _, object! json) -> string!
 static pengdows.efcore.adonet.mysql.MySqlJsonDbFunctionsExtensions.JsonUnquote(this Microsoft.EntityFrameworkCore.DbFunctions! _, object! json) -> string!
-static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.IsMatch(this Microsoft.EntityFrameworkCore.DbFunctions! _, string![]! properties, string! pattern, pengdows.efcore.adonet.mysql.MySqlMatchSearchMode searchMode) -> bool
-static pengdows.efcore.adonet.mysql.MySqlFullTextExtensions.Match(this Microsoft.EntityFrameworkCore.DbFunctions! _, string![]! properties, string! pattern, pengdows.efcore.adonet.mysql.MySqlMatchSearchMode searchMode) -> double
-pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime dateTime, string! fromTimeZone, string! toTimeZone) -> System.DateTime?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly dateOnly, string! fromTimeZone, string! toTimeZone) -> System.DateOnly?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime? dateTime, string! fromTimeZone, string! toTimeZone) -> System.DateTime?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly? dateOnly, string! fromTimeZone, string! toTimeZone) -> System.DateOnly?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime dateTime, string! toTimeZone) -> System.DateTime?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTimeOffset dateTimeOffset, string! toTimeZone) -> System.DateTime?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly dateOnly, string! toTimeZone) -> System.DateOnly?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTime? dateTime, string! toTimeZone) -> System.DateTime?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateTimeOffset? dateTimeOffset, string! toTimeZone) -> System.DateTime?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.ConvertTimeZone(this Microsoft.EntityFrameworkCore.DbFunctions! _, System.DateOnly? dateOnly, string! toTimeZone) -> System.DateOnly?
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Like<T>(this Microsoft.EntityFrameworkCore.DbFunctions! _, T matchExpression, string! pattern) -> bool
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Like<T>(this Microsoft.EntityFrameworkCore.DbFunctions! _, T matchExpression, string! pattern, string! escapeCharacter) -> bool
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Hex<T>(this Microsoft.EntityFrameworkCore.DbFunctions! _, T value) -> string!
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Unhex(this Microsoft.EntityFrameworkCore.DbFunctions! _, string! value) -> string!
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Degrees(this Microsoft.EntityFrameworkCore.DbFunctions! _, double radians) -> double
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Degrees(this Microsoft.EntityFrameworkCore.DbFunctions! _, float radians) -> float
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Radians(this Microsoft.EntityFrameworkCore.DbFunctions! _, double degrees) -> double
-static pengdows.efcore.adonet.mysql.MySqlDbFunctionsExtensions.Radians(this Microsoft.EntityFrameworkCore.DbFunctions! _, float degrees) -> float
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder! keyBuilder, params int[]! prefixLengths) -> Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForShare<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
+static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForUpdate<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
+static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForUpdateNoWait<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
+static pengdows.efcore.adonet.mysql.MySqlLockingQueryableExtensions.ForUpdateSkipLocked<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.CanSetCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! modelBuilder, string? charSet, bool fromDataAnnotation = false) -> bool
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.FullTextParser(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetActualCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> pengdows.efcore.adonet.mysql.DelegationModes
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetActualCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model) -> pengdows.efcore.adonet.mysql.DelegationModes
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetActualCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> pengdows.efcore.adonet.mysql.DelegationModes
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetActualCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model) -> pengdows.efcore.adonet.mysql.DelegationModes
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetActualGuidCollation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model, string! defaultCollation) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyTypeBase! typeBase) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetDelegationConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCharSetDelegationConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyTypeBase! typeBase) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollationConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollationDelegationConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetCollationDelegationConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetFullTextParserConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetGuidCollation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetGuidCollationConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetIsFullTextConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetIsSpatialConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetMySqlLegacyCharSet(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetMySqlLegacyCollation(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetPrefixLengthConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetPrefixLengthConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionKey! key) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetSpatialReferenceSystem(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> int?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetSpatialReferenceSystem(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> int?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetSpatialReferenceSystemConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetTableOptions(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType! entityType) -> System.Collections.Generic.Dictionary<string!, string!>!
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetTableOptionsConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyModel! model) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyRelationalPropertyOverrides! overrides) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.GetValueGenerationStrategyConfigurationSource(this Microsoft.EntityFrameworkCore.Metadata.IConventionRelationalPropertyOverrides! overrides) -> Microsoft.EntityFrameworkCore.Metadata.ConfigurationSource?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! modelBuilder, string? charSet, bool fromDataAnnotation = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleAutoIncrementColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleComputedColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleCurrentTimestampColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsCompatibleIdentityColumn(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty! property) -> bool
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsFullText(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> bool?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.IsSpatial(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> bool?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.PrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyIndex! index) -> int[]?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.PrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IReadOnlyKey! key) -> int[]?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, string? charSet, bool fromDataAnnotation = false) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model, string? charSet, bool fromDataAnnotation = false) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, string? charSet, bool fromDataAnnotation = false) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, string? charSet) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IMutableModel! model, string? charSet) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSet(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, string? charSet) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCharSetDelegation(this Microsoft.EntityFrameworkCore.Metadata.IMutableModel! model, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollation(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, string? collation, bool fromDataAnnotation = false) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollation(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, string? collation) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.DelegationModes?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetCollationDelegation(this Microsoft.EntityFrameworkCore.Metadata.IMutableModel! model, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetFullTextParser(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, string? value, bool fromDataAnnotation = false) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetFullTextParser(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, string? value) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetGuidCollation(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model, string? collation, bool fromDataAnnotation = false) -> string?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetGuidCollation(this Microsoft.EntityFrameworkCore.Metadata.IMutableModel! model, string? collation) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsFullText(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, bool? value, bool fromDataAnnotation = false) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsFullText(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, bool? value) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsSpatial(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, bool? value, bool fromDataAnnotation = false) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetIsSpatial(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, bool? value) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IConventionIndex! index, int[]? values, bool fromDataAnnotation = false) -> int[]?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IConventionKey! key, int[]? values, bool fromDataAnnotation = false) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IMutableIndex! index, int[]? values) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.IMutableKey! key, int[]? values) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetSpatialReferenceSystem(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, int? srid, bool fromDataAnnotation = false) -> int?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetSpatialReferenceSystem(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, int? srid) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetTableOptions(this Microsoft.EntityFrameworkCore.Metadata.IConventionEntityType! entityType, System.Collections.Generic.Dictionary<string!, string!>? options, bool fromDataAnnotation = false) -> System.Collections.Generic.Dictionary<string!, string!>?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetTableOptions(this Microsoft.EntityFrameworkCore.Metadata.IMutableEntityType! entityType, System.Collections.Generic.Dictionary<string!, string!>? options) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionModel! model, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionProperty! property, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IConventionRelationalPropertyOverrides! overrides, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value, bool fromDataAnnotation = false) -> pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy?
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableModel! model, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableProperty! property, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value, in Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier storeObject) -> void
+static pengdows.efcore.adonet.mysql.MySqlMetadataExtensions.SetValueGenerationStrategy(this Microsoft.EntityFrameworkCore.Metadata.IMutableRelationalPropertyOverrides! overrides, pengdows.efcore.adonet.mysql.MySQLValueGenerationStrategy? value) -> void
+static pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions.DropPrimaryKey(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! name, string! table, string? schema = null, bool recreateForeignKeys = false) -> Microsoft.EntityFrameworkCore.Migrations.Operations.Builders.OperationBuilder<pengdows.efcore.adonet.mysql.MySqlDropPrimaryKeyAndRecreateForeignKeysOperation!>!
+static pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions.DropUniqueConstraint(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! name, string! table, string? schema = null, bool recreateForeignKeys = false) -> Microsoft.EntityFrameworkCore.Migrations.Operations.Builders.OperationBuilder<pengdows.efcore.adonet.mysql.MySqlDropUniqueConstraintAndRecreateForeignKeysOperation!>!
+static pengdows.efcore.adonet.mysql.MySqlMigrationBuilderExtensions.IsMySql(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder) -> bool
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.AutoIncrementColumns(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsFullText(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, bool fullText = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsFullText<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, bool fullText = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsSpatial(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.ForMySqlIsSpatial<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder! propertyBuilder, string! charSet) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? charSet, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? charSet, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! charSet) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? charSet, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? charSet, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? charSet, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? charSet, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>! propertyBuilder, string! charSet) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder<TProperty>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, string! charSet) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCollation<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, params int[]! prefixLengths) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasPrefixLength(this Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder! keyBuilder, params int[]! prefixLengths) -> Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasPrefixLength<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, params int[]! prefixLengths) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasSpatialReferenceSystem(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, int? srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasSpatialReferenceSystem<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder, int? srid) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseMySqlIdentityColumn(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseMySqlIdentityColumn<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseGuidCollation(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string! collation) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasTableOption(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? name, string? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasTableOption<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? name, string? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.IsMySql(this Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade! database) -> bool
-pengdows.efcore.adonet.mysql.DelegationModes
-pengdows.efcore.adonet.mysql.DelegationModes.Default = 0 -> pengdows.efcore.adonet.mysql.DelegationModes
-pengdows.efcore.adonet.mysql.DelegationModes.ApplyToDatabases = 1 -> pengdows.efcore.adonet.mysql.DelegationModes
-pengdows.efcore.adonet.mysql.DelegationModes.ApplyToTables = 2 -> pengdows.efcore.adonet.mysql.DelegationModes
-pengdows.efcore.adonet.mysql.DelegationModes.ApplyToColumns = 4 -> pengdows.efcore.adonet.mysql.DelegationModes
-pengdows.efcore.adonet.mysql.DelegationModes.ApplyToAll = pengdows.efcore.adonet.mysql.DelegationModes.ApplyToDatabases | pengdows.efcore.adonet.mysql.DelegationModes.ApplyToTables | pengdows.efcore.adonet.mysql.DelegationModes.ApplyToColumns -> pengdows.efcore.adonet.mysql.DelegationModes
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? charSet, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? charSet, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? charSet, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? charSet, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? charSet, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.HasCharSet(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? charSet, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? collation, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? collation, bool? explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? collation, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.IsSpatial(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.IsSpatial<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! indexBuilder, bool spatial = true) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? collation, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? collation, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string? collation, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? collation, bool? explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string? collation, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? collation, bool explicitlyDelegateToChildren) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseCollation<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entityTypeBuilder, string? collation, pengdows.efcore.adonet.mysql.DelegationModes? delegationModes = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseGuidCollation(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder, string! collation) -> Microsoft.EntityFrameworkCore.ModelBuilder!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseMySqlComputedColumn(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseMySqlComputedColumn<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-override pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.ConfigureDesignTimeServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection) -> void
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseMySqlIdentityColumn(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlModelOptionsExtensions.UseMySqlIdentityColumn<TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>! propertyBuilder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.AddEntityFrameworkMySQL(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.AddMySQLServer<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? sqlServerOptionsAction = null, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>? optionsAction = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.EnableRetryOnFailure(this pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder! optionsBuilder, int maxRetryCount, System.TimeSpan maxRetryDelay, System.Collections.Generic.ICollection<int>? errorNumbersToAdd) -> pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCharset(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string! charset) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCharset(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! charset) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entityTypeBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasCollation(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! collation) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasDefaultValue(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, object? value = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.ForMySQLHasDefaultValueSql(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! sql) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbConnection! connection, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbDataSource! dataSource, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbConnection! connection, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbDataSource! dataSource, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQL<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlOracleAliases.UseMySQLAutoIncrementColumn(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! propertyBuilder, string! typeName) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
+static pengdows.efcore.adonet.mysql.MySqlUpsertExtensions.UpsertAsync<TEntity>(this Microsoft.EntityFrameworkCore.DbContext! context, TEntity! entity, string![]! keyProperties, string![]? updateProperties = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static readonly pengdows.efcore.adonet.mysql.MySqlDialect.Instance -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static readonly pengdows.efcore.adonet.mysql.MySqlDialect.MariaDb -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static readonly pengdows.efcore.adonet.mysql.MySqlDialect.NoBackslashEscapes -> pengdows.efcore.adonet.mysql.MySqlDialect!
+static readonly pengdows.efcore.adonet.mysql.MySqlDialect.SingleStore -> pengdows.efcore.adonet.mysql.MySqlDialect!
 virtual pengdows.efcore.adonet.mysql.MySqlDropPrimaryKeyAndRecreateForeignKeysOperation.RecreateForeignKeys.get -> bool
 virtual pengdows.efcore.adonet.mysql.MySqlDropPrimaryKeyAndRecreateForeignKeysOperation.RecreateForeignKeys.set -> void
 virtual pengdows.efcore.adonet.mysql.MySqlDropUniqueConstraintAndRecreateForeignKeysOperation.RecreateForeignKeys.get -> bool
 virtual pengdows.efcore.adonet.mysql.MySqlDropUniqueConstraintAndRecreateForeignKeysOperation.RecreateForeignKeys.set -> void
-override pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.CreateDatabaseModelFactory() -> Microsoft.EntityFrameworkCore.Scaffolding.IDatabaseModelFactory?
-override pengdows.efcore.adonet.mysql.MySqlDesignTimeServices.UseProvider.get -> System.Reflection.MethodInfo!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
-static pengdows.efcore.adonet.mysql.MySqlDbContextOptionsBuilderExtensions.UseAdoNetMySql<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.Data.Common.DbProviderFactory! providerFactory, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? adoNetOptionsAction = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static pengdows.efcore.adonet.mysql.MySqlUpsertExtensions.UpsertRangeAsync<TEntity>(this Microsoft.EntityFrameworkCore.DbContext! context, System.Collections.Generic.IEnumerable<TEntity!>! entities, string![]! keyProperties, string![]? updateProperties = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static pengdows.efcore.adonet.mysql.MySqlServiceCollectionExtensions.AddMySql<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! serviceCollection, string! connectionString, System.Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder!>? mySqlOptionsAction = null, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>? optionsAction = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+pengdows.efcore.adonet.mysql.MySqlServiceCollectionExtensions

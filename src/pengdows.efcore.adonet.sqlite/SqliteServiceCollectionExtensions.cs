@@ -14,7 +14,7 @@ public static class SqliteServiceCollectionExtensions
     public static IServiceCollection AddSqlite<TContext>(
         this IServiceCollection serviceCollection,
         string? connectionString,
-        Action<pengdows.efcore.adonet.Infrastructure.AdoNetDbContextOptionsBuilder>? sqliteOptionsAction = null,
+        Action<Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder>? sqliteOptionsAction = null,
         Action<DbContextOptionsBuilder>? optionsAction = null)
         where TContext : DbContext
         => serviceCollection.AddDbContext<TContext>((_, options) =>

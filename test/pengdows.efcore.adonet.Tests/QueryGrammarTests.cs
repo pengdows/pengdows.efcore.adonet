@@ -110,6 +110,18 @@ public class QueryGrammarTests
         Assert.Contains("VALUES", Sql(TestDialects.OuterReferencesInDerivedTables, c => c.Items.Select(i => new[] { i.Id, i.Version }.Max())));
     }
 
+    // SQLite reads an enclosing query's row from a derived table in a scalar subquery, so that shape is written, not refused.
+    [Fact]
+    public void A_correlated_derived_table_outside_a_set_operation_is_written_where_the_database_allows_it()
+        => Assert.Contains(@"""i"".""Id"" = ""p"".""ItemId""", Sql(TestDialects.CorrelatedDerivedTablesOutsideSetOperations, FirstDistinctPartLabelPerItem));
+
+    // Inside a set operation SQLite evaluates a correlated derived table once, not per outer row, so it is refused even then.
+    [Fact]
+    public void A_correlated_derived_table_inside_a_set_operation_is_refused_where_the_database_evaluates_it_once()
+        => Assert.Throws<pengdows.efcore.adonet.Query.OuterReferenceInDerivedTableNotSupportedException>(
+            () => Sql(TestDialects.CorrelatedDerivedTablesOutsideSetOperations,
+                c => c.Items.Select(i => i.Parts.Distinct().OrderBy(p => p.Id).Select(p => p.Id).Union(i.Parts.Select(p => p.Id)).Count())));
+
     // A paged IN subquery is written as a derived table where the database can't page under IN (LimitInPredicateSubqueries):
     // reading the outer row inside it is then an outer reference in a derived table too (MariaDB's "Unknown column").
     private static IQueryable ItemsAmongTheirFirstTwoParts(ItemContext c)
@@ -155,7 +167,7 @@ public class QueryGrammarTests
             Sql(TestDialects.Functions, c => c.Items.Where(i => ((i.Version & 1 | 2) ^ 4) == 0)).Split("WHERE ")[1]);
         Assert.Equal(@"~(""i"".""Version"" + 1) = 0", Sql(TestDialects.Functions, c => c.Items.Where(i => ~(i.Version + 1) == 0)).Split("WHERE ")[1]);
         Assert.Equal(@"CAST(""i"".""Version"" AS BIGINT) * 2 = 4", Where(c => c.Items.Where(i => (long)i.Version * 2 == 4)));
-        Assert.Equal(@"""i"".""Name"" COLLATE c = 'a'", Where(c => c.Items.Where(i => EF.Functions.Collate(i.Name, "c") == "a")));
+        Assert.Equal(@"""i"".""Name"" COLLATE ""c"" = 'a'", Where(c => c.Items.Where(i => EF.Functions.Collate(i.Name, "c") == "a")));
         Assert.Equal(@"NOT (""i"".""Active"") AND ""i"".""Version"" <> 2 AND ""i"".""Name"" IS NULL",
             Where(c => c.Items.Where(i => !(i.Active || i.Version == 2) && i.Name == null)));
         Assert.Equal(@"""i"".""Name"" LIKE 'a%' AND ""i"".""Version"" = 1", Where(c => c.Items.Where(i => EF.Functions.Like(i.Name!, "a%") && i.Version == 1)));
@@ -181,6 +193,8 @@ public class QueryGrammarTests
         var wrapped = Sql(TestDialects.NoLimitInSubqueryPredicates, Query).ReplaceLineEndings("\n");
         Assert.Matches(@"""i""\.""Id"" IN \(SELECT ""limited""\.""Id"" FROM \(\s*SELECT ""i0""\.""Id""[\s\S]*\) AS ""limited""\)", wrapped);
         Assert.DoesNotContain("limited", Sql(TestDialects.Ansi, Query));
+        var schemaLess = new PartsDialect("No schemas", new PartsSql(limitInPredicateSubqueries: false, supportsSchemas: false));
+        Assert.Matches(@"""i""\.""Id"" IN \(SELECT ""limited""\.""Id"" FROM \(", Sql(schemaLess, Query));
     }
 
     [Fact]

@@ -1,6 +1,20 @@
 using Microsoft.Extensions.DependencyInjection;
+using System.Data.Common;
 
 namespace pengdows.efcore.adonet;
+
+/// <summary>How a dialect handles schema names when its database has no native schema support.</summary>
+public enum SchemaMappingBehavior
+{
+    /// <summary>The dialect natively supports schemas.</summary>
+    Native,
+    /// <summary>Ignore schema names.</summary>
+    Ignore,
+    /// <summary>Refuse models and SQL that specify a schema.</summary>
+    Throw,
+    /// <summary>Translate a schema and object name into one object name.</summary>
+    Translate
+}
 
 /// <summary>
 ///     A database, as a composition root: the parts every database needs (<see cref="Sql" />, <see cref="TypeMappings" />,
@@ -31,6 +45,16 @@ public interface IAdoNetDialect
     /// </summary>
     void ConfigureServices(IServiceCollection services);
 
+    /// <summary>Initializes provider-specific functions on an already-open connection before EF first uses it.</summary>
+    void InitializeConnection(DbConnection connection) { }
+
+    /// <summary>Initializes a connection with the command timeout configured for its context.</summary>
+    void InitializeConnection(DbConnection connection, int? commandTimeout)
+        => InitializeConnection(connection);
+
+    /// <summary>Applies context options to a connection before it is opened.</summary>
+    void ConfigureConnection(DbConnection connection, int? commandTimeout) { }
+
     /// <summary>Reads the database's schema (reverse engineering); null where the dialect can't.</summary>
     Scaffolding.SchemaReader? SchemaReader { get; }
 }
@@ -38,6 +62,12 @@ public interface IAdoNetDialect
 /// <summary>The SQL text: identifiers, parameters, literals, and the grammar parts that differ between databases.</summary>
 public interface ISqlDialect
 {
+    /// <summary>Whether ordering rejects values whose store representation does not preserve CLR ordering.</summary>
+    bool RejectsOrderingForConvertedValues => false;
+
+    /// <summary>The statement used to open a transaction in generated migration scripts.</summary>
+    string StartTransactionStatement => "START TRANSACTION";
+
     /// <summary>The isolation level to pass to the driver when EF requests its default.</summary>
     System.Data.IsolationLevel DefaultTransactionIsolationLevel { get; }
 
@@ -79,8 +109,22 @@ public interface ISqlDialect
     /// <summary>Whether <paramref name="identifier" /> must be quoted to mean itself; quoting every one is always safe.</summary>
     bool RequiresQuoting(string identifier);
 
-    /// <summary>When false, schema names in the model are ignored when generating SQL.</summary>
+    /// <summary>Whether this database has native schema support.</summary>
     bool SupportsSchemas { get; }
+
+    /// <summary>Whether the provider opted in to the core's StringComparison overload translations.</summary>
+    bool StringComparisonTranslationsEnabled => false;
+
+    /// <summary>Provider-specific guidance for a disabled StringComparison overload; null leaves EF's standard error path.</summary>
+    string? StringComparisonTranslationsDisabledMessage => null;
+
+    /// <summary>How schema names are handled when native schema support is unavailable.</summary>
+    SchemaMappingBehavior SchemaMappingBehavior
+        => SupportsSchemas ? SchemaMappingBehavior.Native : SchemaMappingBehavior.Ignore;
+
+    /// <summary>Combines a schema and object name for dialects using <see cref="SchemaMappingBehavior.Translate"/>.</summary>
+    string TranslateSchemaName(string schema, string name)
+        => throw new NotSupportedException("This SQL dialect does not translate schema names.");
 
     /// <summary>
     ///     Whether the database has stored procedures. Where it hasn't, a model mapping an entity type's inserts, updates or
@@ -109,6 +153,14 @@ public interface ISqlDialect
     ///     to one that does is refused; a subquery that isn't in FROM, or a table function in FROM, still reads the outer row.
     /// </summary>
     bool SupportsOuterReferencesInDerivedTables { get; }
+
+    /// <summary>
+    ///     Whether, where derived tables may not read the outer row, a correlated derived table still works in a subquery that
+    ///     isn't a set operation's member: it reads an enclosing query's row, not a table beside it in the same FROM (a lateral
+    ///     read, which the database refuses on its own). A set operation's member is refused either way, because the database
+    ///     evaluates a correlated derived table in one once, not per outer row. False keeps the strict rule.
+    /// </summary>
+    bool CorrelatedDerivedTablesOutsideSetOperations { get; }
 
     /// <summary>
     ///     Whether the database has ISO SQL:2003 window functions (<c>ROW_NUMBER() OVER (...)</c>), which EF writes for the
@@ -212,6 +264,7 @@ public interface ISqlDialect
     /// </summary>
     string ValuesRowPrefix { get; }
 
+
     /// <summary>
     ///     Whether an <c>IN (subquery)</c> may page its subquery. Where it can't, the subquery is read through a derived
     ///     table, which may page: <c>x IN (SELECT t.c FROM (subquery) AS t)</c> (an uncorrelated subquery only).
@@ -243,6 +296,10 @@ public interface ISqlDialect
 /// <summary>Store type names; the core binds every type through the portable <see cref="System.Data.DbType" />.</summary>
 public interface ITypeMappingDialect
 {
+    /// <summary>Overrides the CLR type's default JSON reader/writer when the database stores its JSON representation differently.</summary>
+    Microsoft.EntityFrameworkCore.Storage.Json.JsonValueReaderWriter? GetJsonValueReaderWriter(Type clrType)
+        => null;
+
     /// <summary>The store type for one of <see cref="AnsiTypeMappings.SupportedClrTypes" />, or null when the database has none.</summary>
     string? GetStoreType(Type clrType);
 
@@ -270,6 +327,16 @@ public interface ITypeMappingDialect
     ///     values' lengths; null leaves the size to the driver.
     /// </summary>
     int? StringParameterSize(bool unicode);
+
+    /// <summary>The portable parameter type for strings, or null when the driver should infer it from the value.</summary>
+    System.Data.DbType? StringParameterDbType(bool unicode, bool fixedLength)
+        => (unicode, fixedLength) switch
+        {
+            (true, true) => System.Data.DbType.StringFixedLength,
+            (true, false) => System.Data.DbType.String,
+            (false, true) => System.Data.DbType.AnsiStringFixedLength,
+            (false, false) => System.Data.DbType.AnsiString
+        };
 
     /// <summary>
     ///     A constant as SQL text. <paramref name="literal" /> is EF's ISO form (<c>TIMESTAMP '...'</c>, <c>X'...'</c>, plain

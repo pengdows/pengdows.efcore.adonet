@@ -39,8 +39,8 @@ VIRTUALS = {
         '    protected override bool AssertConstraintNames => new THost().Dialect.SchemaReader?.KeepsConstraintNames ?? true;',
         '    protected override bool AssertIndexFilters => new THost().Dialect.SchemaReader?.ReadsIndexFilters ?? true;'],
     # The provider, over a database it never opens: the tests only deserialize.
-    'BadDataJsonDeserializationTestBase': ['    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)\n        => base.OnConfiguring(new THost().UseProvider(optionsBuilder, new THost().ConnectionStringFor("ef_bad_json"), o => TestServices.Use(new THost(), o)));'],
-    'TransactionTestBase': ['    protected override bool AmbientTransactionsSupported => new THost().Dialect.Capabilities.SupportsAmbientTransactions;', '    protected override bool SavepointsSupported => new THost().Dialect.Sql.Savepoints != null;'],
+    'BadDataJsonDeserializationTestBase': ['    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)\n        => base.OnConfiguring(new THost().UseProvider(optionsBuilder, new THost().ConnectionStringFor("ef_bad_json"), o => TestServices.Use(new THost(), o, enableNetTopologySuite: new THost() is SqliteHost)));'],
+    'TransactionTestBase': ['    protected override bool AmbientTransactionsSupported => new THost().Dialect.Capabilities.SupportsAmbientTransactions;', '    protected override bool DirtyReadsOccur => new THost().DirtyReadsOccur;', '    protected override bool SavepointsSupported => new THost().Dialect.Sql.Savepoints != null;'],
     'SeedingTestBase': ['''    private sealed class AdoNetSeedingContext(string testId) : global::Microsoft.EntityFrameworkCore.SeedingTestBase.SeedingContext(testId)
     {
         protected override void OnConfiguring(global::Microsoft.EntityFrameworkCore.DbContextOptionsBuilder optionsBuilder)
@@ -54,6 +54,7 @@ VIRTUAL_DEFAULTS = {
 }
 # EF fixtures given a hand-written subclass (under Fixtures/) that the generated fixtures derive from instead.
 FIXTURE_BASES = {
+    'global::Microsoft.EntityFrameworkCore.F1FixtureBase<global::System.Byte[]>': 'global::Microsoft.EntityFrameworkCore.F1RelationalFixture<global::System.Byte[]>',
     'global::Microsoft.EntityFrameworkCore.Query.Translations.BasicTypesQueryFixtureBase': 'BasicTypesAdoNetFixture<THost>',
     # SQL Server's and Npgsql's variant (SQLite's is ChangedOnly); the abstract fixture leaves CreateContext to it.
     'global::Microsoft.EntityFrameworkCore.MonsterFixupTestBase<AdoNetFixture>.MonsterFixupFixtureBase':
@@ -107,7 +108,7 @@ def impl(m, base, fixture='TFixture'):
         'SupportsUnicodeToAnsiConversion': lambda: prop('true'),
         'SupportsLargeStringComparisons': lambda: prop('true'),
         'SupportsBinaryKeys': lambda: prop('true'),
-        'SupportsDecimalComparisons': lambda: prop('true'),
+        'SupportsDecimalComparisons': lambda: prop('new THost() is not SqliteHost'),
         'DefaultDateTime': lambda: prop('new global::System.DateTime()'),
         'PreservesDateTimeKind': lambda: prop('false'),
         'UseDetectChanges': lambda: prop('true'),
@@ -144,6 +145,7 @@ def impl(m, base, fixture='TFixture'):
         'SeedTrickyBuffering': lambda: meth('JsonFixtureSeeds.SeedTrickyBuffering<THost>(ctx)'),
         'SeedShadowProperties': lambda: meth('JsonFixtureSeeds.SeedShadowProperties<THost>(ctx)'),
         'SeedNotICollection': lambda: meth('JsonFixtureSeeds.SeedNotICollection<THost>(ctx)'),
+        'SeedBadJsonProperties': lambda: meth('JsonFixtureSeeds.SeedBadJsonProperties(ctx)'),
         'Identifiers_are_generated_correctly': lambda: meth('UpdateIdentifierAssertions.Assert<THost>(CreateContext())'),
     }
     # NullSemantics: a context over the fixture's options, with relational nulls when asked (TestUtilities/GeneratedSupport.cs).
@@ -153,6 +155,8 @@ def impl(m, base, fixture='TFixture'):
     # provider passes its own.
     if base == 'MigrationsTestBase' and n.endswith('_with_custom_default_value_sql_to_existing_table'):
         return meth(f'{n}_core(new THost().Dialect.Sql.StringLiteral("[3, 2, 1]"))')
+    if base in ('AdHocJsonQueryRelationalTestBase',) and n == 'SeedBadJsonProperties':
+        return meth('JsonFixtureSeeds.SeedBadJsonProperties(ctx)')
     if base == 'RelationalComplianceTestBase' and n == 'TargetAssembly':
         return prop('typeof(RelationalComplianceAdoNetTest<THost>).Assembly')
     # EF's stored-procedure update tests, each with the host's procedures for it.
@@ -302,6 +306,10 @@ for host in HOSTS:
         f.write(header + f'\n#nullable disable\n\nnamespace pengdows.efcore.adonet.Specification.Tests.{host};\n\n')
         collection = f'[Collection(SingleWriter.{host})]\n' if host in SINGLE_WRITER else ''
         for g in generated:
+            # Microsoft.Sqlite runs MonsterFixupChangedOnlySqliteTest, not the relational
+            # MonsterFixupTestBase, whose SQL Server ProductPhoto identity schema SQLite cannot support.
+            if host == 'Sqlite' and g['name'] == 'MonsterFixupTestBase':
+                continue
             cls = g['cls'].replace('AdoNetTest', f'{host}Test')
             f.write(collection)
             if g['nonshared']:

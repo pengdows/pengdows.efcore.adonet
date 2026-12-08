@@ -109,8 +109,7 @@ public partial class AdoNetQuerySqlGenerator
     }
 
     private static bool IsJsonDocument(SqlExpression operand, JsonSyntax json)
-        => (operand is ColumnExpression)
-           && string.Equals(operand.TypeMapping?.StoreType, json.StoreType, StringComparison.OrdinalIgnoreCase);
+        => string.Equals(operand.TypeMapping?.StoreType, json.StoreType, StringComparison.OrdinalIgnoreCase);
 
     private static SqlExpression? FindJsonTextOperand(SqlBinaryExpression expression, JsonSyntax json)
     {

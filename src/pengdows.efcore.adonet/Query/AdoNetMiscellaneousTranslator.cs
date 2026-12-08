@@ -54,6 +54,11 @@ internal class AdoNetMiscellaneousTranslator(
             return sqlExpressionFactory.Call(functions.NewGuid, [], typeof(Guid), typeMappingSource.FindMapping(typeof(Guid)));
         }
 
+        if ((method.DeclaringType == typeof(Guid)) && (method.Name == nameof(Guid.CreateVersion7)) && (arguments.Count == 0))
+        {
+            return sqlExpressionFactory.Call(functions.NewGuidV7, [], typeof(Guid), typeMappingSource.FindMapping(typeof(Guid)));
+        }
+
         if ((method.DeclaringType == typeof(System.Text.RegularExpressions.Regex))
             && (method.Name == nameof(System.Text.RegularExpressions.Regex.IsMatch))
             && (instance == null)
@@ -102,6 +107,7 @@ internal class AdoNetMiscellaneousTranslator(
             && (instance == null)
             && (arguments.Count == 1)
             && ConvertTargets.Contains(method.ReturnType)
+            && ((method.ReturnType != typeof(decimal)) || functions.SupportsConvertToDecimal)
             && (ConvertSources.Contains(SourceType(arguments[0]))
                 // A date as text: the database's format, where .NET's is the current culture's.
                 || ((method.ReturnType == typeof(string)) && (SourceType(arguments[0]) == typeof(DateTime)))))

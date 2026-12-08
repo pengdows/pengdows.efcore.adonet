@@ -55,7 +55,7 @@ public class MySqlSqlTests
     public void A_sized_text_cast_yields_to_the_columns_collation(bool mariaDb)
     {
         using var context = new ServerContext(new DbContextOptionsBuilder<ServerContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance))
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseDialect(mariaDb ? MySqlDialect.MariaDb : MySqlDialect.Instance))
             .Options);
 
         var sql = context.Servers.Where(s => s.Address == System.Net.IPAddress.Loopback).ToQueryString();
@@ -66,7 +66,7 @@ public class MySqlSqlTests
     [Fact]
     public void Uses_backticks_and_a_limit_for_offset_only()
     {
-        using var context = Context(b => b.UseAdoNetMySql("Server=localhost"));
+        using var context = Context(b => b.UseAdoNetMySqlWithoutDetection("Server=localhost"));
 
         var sql = context.Blogs.OrderBy(b => b.Id).Skip(5).ToQueryString();
 
@@ -101,7 +101,7 @@ public class MySqlDateTimeOffsetColumnTests
     [Fact]
     public void A_date_time_offset_maps_to_a_timestamp_or_datetime_column()
     {
-        using var context = new StampedContext(new DbContextOptionsBuilder<StampedContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new StampedContext(new DbContextOptionsBuilder<StampedContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
 
         var script = context.Database.GenerateCreateScript();
 
@@ -121,7 +121,7 @@ public class SingleStoreSavepointTests
     public async Task SingleStore_has_no_savepoints_whatever_the_driver_reports()
     {
         await using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseDialect(MySqlDialect.SingleStore))
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseDialect(MySqlDialect.SingleStore))
             .Options);
 
         Assert.Equal("SingleStore", MySqlDialect.SingleStore.Name);
@@ -140,7 +140,7 @@ public class MySqlDefaultValueTests
 {
     private static string Sql(string columnType, object? defaultValue = null, string? defaultValueSql = null)
     {
-        using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
         var operation = new Microsoft.EntityFrameworkCore.Migrations.Operations.AddColumnOperation
         {
             Table = "T", Name = "C", ClrType = typeof(string), ColumnType = columnType, DefaultValue = defaultValue, DefaultValueSql = defaultValueSql
@@ -177,7 +177,7 @@ public class MySqlAutoIncrementKeyTests
 {
     private static string Sql(params string[] primaryKey)
     {
-        using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
         var owner = new Microsoft.EntityFrameworkCore.Migrations.Operations.AddColumnOperation { Table = "Lines", Name = "OwnerId", ClrType = typeof(int) };
         var id = new Microsoft.EntityFrameworkCore.Migrations.Operations.AddColumnOperation { Table = "Lines", Name = "Id", ClrType = typeof(int) };
         id.AddAnnotation(AdoNetAnnotationNames.Identity, true);
@@ -226,7 +226,7 @@ public class MySqlNamedColumnTypeTests
     [Fact]
     public void A_boolean_column_type_is_written_as_named()
     {
-        using var context = new FlaggedContext(new DbContextOptionsBuilder<FlaggedContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        using var context = new FlaggedContext(new DbContextOptionsBuilder<FlaggedContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
         var script = context.Database.GenerateCreateScript();
 
         Assert.Contains($"{Q}Flag{Q} boolean NOT NULL", script);
@@ -301,7 +301,7 @@ public class MariaDbSqlTests
     public void A_query_with_a_lateral_join_is_refused_on_MariaDb()
     {
         using var context = new BlogContext(new DbContextOptionsBuilder<BlogContext>().AllowManyDialects()
-            .UseAdoNetMySql("Server=localhost", o => o.UseDialect(MySqlDialect.MariaDb))
+            .UseAdoNetMySqlWithoutDetection("Server=localhost", o => o.UseDialect(MySqlDialect.MariaDb))
             .Options);
 
         Assert.ThrowsAny<InvalidOperationException>(
@@ -327,7 +327,7 @@ public class MySqlBinaryRowVersionTests
     }
 
     private static NoteContext Context()
-        => new(new DbContextOptionsBuilder<NoteContext>().AllowManyDialects().UseAdoNetMySql("Server=localhost").Options);
+        => new(new DbContextOptionsBuilder<NoteContext>().AllowManyDialects().UseAdoNetMySqlWithoutDetection("Server=localhost").Options);
 
     // MySQL has no rowversion type: a byte[] row version is a TIMESTAMP(6) the server sets on every insert and update, as
     // a DateTime one is, read as eight bytes. Found running EF's OptimisticConcurrency tests through Pomelo's suite, whose

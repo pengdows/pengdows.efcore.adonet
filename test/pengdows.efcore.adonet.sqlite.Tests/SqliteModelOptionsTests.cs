@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using pengdows.crud.fakeDb;
 
 namespace pengdows.efcore.adonet.sqlite.Tests;
@@ -14,6 +15,14 @@ namespace pengdows.efcore.adonet.sqlite.Tests;
 /// </summary>
 public class SqliteModelOptionsTests
 {
+    [Fact]
+    public void The_migration_builder_identifies_sqlite_provider_names()
+    {
+        Assert.True(new MigrationBuilder("Microsoft.EntityFrameworkCore.Sqlite").IsSqlite());
+        Assert.True(new MigrationBuilder("pengdows.efcore.adonet.sqlite").IsSqlite());
+        Assert.False(new MigrationBuilder("Pomelo.EntityFrameworkCore.MySql").IsSqlite());
+    }
+
     private readonly fakeDbConnection _connection = new() { ConnectionString = "Data Source=fake;EmulatedProduct=Sqlite" };
     private readonly List<string> _commands = [];
 
@@ -75,6 +84,19 @@ public class SqliteModelOptionsTests
     }
 
     [Fact]
+    public void Non_generic_table_builder_can_toggle_the_returning_clause()
+    {
+        var modelBuilder = new ModelBuilder();
+        var entityType = modelBuilder.Entity(typeof(Plain)).Metadata;
+
+        Assert.True(entityType.IsSqlReturningClauseUsed());
+        modelBuilder.Entity(typeof(Plain)).ToTable(table => table.UseSqlReturningClause(false));
+        Assert.False(entityType.IsSqlReturningClauseUsed());
+        modelBuilder.Entity(typeof(Plain)).ToTable(table => table.UseSqlReturningClause());
+        Assert.True(entityType.IsSqlReturningClauseUsed());
+    }
+
+    [Fact]
     public void The_option_is_read_back_and_can_be_turned_on_again()
     {
         using var context = Context();
@@ -133,6 +155,29 @@ public class SqliteModelOptionsTests
         Assert.DoesNotContain("RETURNING", details);
         Assert.Contains("RETURNING 1", command[command.IndexOf("DELETE FROM \"Plain\"\n", StringComparison.Ordinal)..].Split("DELETE FROM \"PlainDetails\"")[0]);
         Assert.False(context.Model.FindEntityType(typeof(Plain))!.FindMappingFragment(StoreObjectIdentifier.Table("PlainDetails"))!["Sqlite:UseSqlReturningClause"] as bool?);
+    }
+
+    [Fact]
+    public void Convention_metadata_can_configure_returning_per_store_object()
+    {
+        var modelBuilder = new ModelBuilder();
+        var entity = modelBuilder.Entity<Plain>().Metadata;
+        var storeObject = StoreObjectIdentifier.Table("PlainDetails");
+        var conventionEntity = (IConventionEntityType)entity;
+
+        conventionEntity.UseSqlReturningClause(false, fromDataAnnotation: true);
+        Assert.False(conventionEntity.IsSqlReturningClauseUsed());
+        Assert.Equal(ConfigurationSource.DataAnnotation, conventionEntity.GetUseSqlReturningClauseConfigurationSource());
+
+        conventionEntity.UseSqlReturningClause(true, storeObject, fromDataAnnotation: true);
+        Assert.True(conventionEntity.IsSqlReturningClauseUsed(storeObject));
+        Assert.False(conventionEntity.IsSqlReturningClauseUsed());
+        Assert.Equal(ConfigurationSource.DataAnnotation, conventionEntity.GetUseSqlReturningClauseConfigurationSource(storeObject));
+
+        var fragment = entity.GetOrCreateMappingFragment(storeObject);
+        fragment.UseSqlReturningClause(false);
+        Assert.False(((IReadOnlyEntityTypeMappingFragment)fragment).IsSqlReturningClauseUsed());
+        Assert.Equal(ConfigurationSource.Explicit, ((IConventionEntityTypeMappingFragment)fragment).GetUseSqlReturningClauseConfigurationSource());
     }
 
     public sealed class SplitContext(DbContextOptions<SplitContext> options) : DbContext(options)

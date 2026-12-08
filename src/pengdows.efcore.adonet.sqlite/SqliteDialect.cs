@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using pengdows.efcore.adonet.Scaffolding;
 
 namespace pengdows.efcore.adonet.sqlite;
@@ -12,6 +15,23 @@ public class SqliteDialect : AdoNetDialect
 
     protected SqliteDialect()
     {
+    }
+
+    public override void InitializeConnection(DbConnection connection)
+        => SqliteConnectionFunctionsInterceptor.Initialize(connection);
+
+    public override void InitializeConnection(DbConnection connection, int? commandTimeout)
+    {
+        InitializeConnection(connection);
+        ConfigureConnection(connection, commandTimeout);
+    }
+
+    public override void ConfigureConnection(DbConnection connection, int? commandTimeout)
+    {
+        if (commandTimeout is { } timeout && connection is Microsoft.Data.Sqlite.SqliteConnection sqliteConnection)
+        {
+            sqliteConnection.DefaultTimeout = timeout;
+        }
     }
 
     // No INFORMATION_SCHEMA: the catalog is sqlite_master and the PRAGMA table functions.
@@ -29,18 +49,26 @@ public class SqliteDialect : AdoNetDialect
         // SQLite has no limit; names are left whole, as Microsoft's SQLite provider leaves them.
         MaxIdentifierLength = int.MaxValue,
         // Microsoft.Data.Sqlite steps several statements on one connection, so split queries stream.
-        SupportsMultipleActiveReaders = true
+        SupportsMultipleActiveReaders = true,
+        SupportsAmbientTransactions = false
     };
 
     public override void ConfigureServices(IServiceCollection services)
-        => new EntityFrameworkRelationalServicesBuilder(services)
+    {
+        new EntityFrameworkRelationalServicesBuilder(services)
             .TryAdd<IMigrationsSqlGenerator, SqliteMigrationsSqlGenerator>()
+            .TryAdd<IModelValidator, SqliteModelValidator>()
+            .TryAdd<IProviderConventionSetBuilder, SqliteConventionSetBuilder>()
             .TryAdd<IHistoryRepository, SqliteHistoryRepository>()
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, SqliteMethodCallTranslatorPlugin>()
             .TryAdd<Microsoft.EntityFrameworkCore.Query.IMemberTranslatorPlugin, SqliteMemberTranslatorPlugin>()
+            .TryAdd<Microsoft.EntityFrameworkCore.Storage.Json.IJsonValueReaderWriterSource, SqliteJsonValueReaderWriterSource>()
             .TryAdd<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor, SqliteConnectionFunctionsInterceptor>()
             .TryAdd<Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor, SqliteSpatialiteInterceptor>()
             .TryAdd<Microsoft.EntityFrameworkCore.Metadata.IRelationalAnnotationProvider, SqliteAnnotationProvider>();
+
+        services.Replace(ServiceDescriptor.Scoped<IProviderConventionSetBuilder, SqliteConventionSetBuilder>());
+    }
 }
 
 /// <summary>SQLite before 3.35 has no RETURNING; keys come back through <c>last_insert_rowid()</c>.</summary>
@@ -58,6 +86,17 @@ public sealed class LegacySqliteDialect : SqliteDialect
 
 internal class SqliteSql : AnsiSqlDialect
 {
+    public override bool SupportsOuterReferencesInDerivedTables => false;
+
+    // SQLite reads an enclosing query's row from a derived table in a scalar subquery, but refuses a lateral read of a sibling
+    // table and evaluates a correlated derived table in a set operation once (wrong results), so both stay refused.
+    public override bool CorrelatedDerivedTablesOutsideSetOperations => true;
+    public override string StartTransactionStatement => "BEGIN TRANSACTION;";
+
+    // SQLite finalizes an active transaction when its connection closes. If an interceptor suppresses Commit/Rollback,
+    // EF must leave the connection open until the caller disposes the transaction, matching Microsoft.Data.Sqlite behavior.
+    public override bool KeepConnectionOpenAfterSuppressedTransaction => true;
+
     public override string ReturningClauseAnnotation => SqliteModelOptionsExtensions.UseSqlReturningClauseAnnotation;
 
     public override bool SupportsNullOrderingClauses => true;
@@ -75,7 +114,56 @@ internal class SqliteSql : AnsiSqlDialect
         isLockable: b => !(Convert.ToString(b.TryGetValue("Data Source", out var uriPath) ? uriPath : null, CultureInfo.InvariantCulture) ?? string.Empty)
             .StartsWith("file:", StringComparison.OrdinalIgnoreCase),
         // One writer at a time, any number of readers: migrations take the database's lock file.
-        singleWriter: true);
+        singleWriter: true,
+        resetInMemoryDatabase: ResetInMemoryDatabase);
+
+    private static void ResetInMemoryDatabase(DbConnection connection)
+    {
+        var wasOpen = connection.State == System.Data.ConnectionState.Open;
+        if (!wasOpen)
+        {
+            connection.Open();
+        }
+
+        try
+        {
+            using var foreignKeysOff = connection.CreateCommand();
+            foreignKeysOff.CommandText = "PRAGMA foreign_keys = OFF;";
+            foreignKeysOff.ExecuteNonQuery();
+
+            using var list = connection.CreateCommand();
+            list.CommandText = "SELECT \"type\", \"name\" FROM \"sqlite_master\" WHERE \"type\" IN ('table', 'view') AND \"name\" NOT LIKE 'sqlite_%';";
+            using var reader = list.ExecuteReader();
+            var objects = new List<(string Type, string Name)>();
+            while (reader.Read())
+            {
+                objects.Add((reader.GetString(0), reader.GetString(1)));
+            }
+
+            reader.Close();
+            foreach (var item in objects)
+            {
+                using var drop = connection.CreateCommand();
+                var objectType = item.Type == "view" ? "VIEW" : "TABLE";
+                drop.CommandText = $"DROP {objectType} IF EXISTS \"{item.Name.Replace("\"", "\"\"", StringComparison.Ordinal)}\";";
+                drop.ExecuteNonQuery();
+            }
+
+        }
+        finally
+        {
+            using (var foreignKeysOn = connection.CreateCommand())
+            {
+                foreignKeysOn.CommandText = "PRAGMA foreign_keys = ON;";
+                foreignKeysOn.ExecuteNonQuery();
+            }
+
+            if (!wasOpen)
+            {
+                connection.Close();
+            }
+        }
+    }
 
     public override bool SupportsSchemas => false;
     public override bool SupportsStoredProcedures => false;
@@ -92,6 +180,7 @@ internal class SqliteSql : AnsiSqlDialect
     // copied): https://github.com/dotnet/efcore/blob/v10.0.11/src/EFCore.Sqlite.Core/Update/Internal/SqliteUpdateSqlGenerator.cs
     public override SelectAfterKeyRetrieval? KeysWithoutReturning { get; } = KeyRetrieval.SelectAfter("last_insert_rowid()", "changes()");
     public override FunctionSyntax Functions { get; } = new SqliteFunctions();
+    public override bool RejectsOrderingForConvertedValues => true;
     public override SpatialSyntax Spatial => SqliteSpatial.Syntax;
     public override JsonSyntax Json { get; } = SqliteJson.Syntax;
 
@@ -106,25 +195,128 @@ internal sealed class LegacySqliteSql : SqliteSql
 
 internal sealed class SqliteTypeMappings : AnsiTypeMappings
 {
-    public override string? GetStoreType(Type clrType)
-        => clrType == typeof(string) ? "TEXT"
-            : clrType == typeof(decimal) ? "TEXT"
-            : clrType == typeof(byte[]) || clrType == typeof(Guid) ? "BLOB"
+    public override System.Data.DbType DateTimeDbType => System.Data.DbType.DateTime;
 
-            // Every integer is INTEGER, which also makes any integer key the rowid.
-            : clrType == typeof(long) || clrType == typeof(short) || clrType == typeof(byte) ? "INTEGER"
+    public override string? CastFromFloat(string storeType)
+        => storeType.Equals("TEXT", StringComparison.OrdinalIgnoreCase)
+            || storeType.StartsWith("DECIMAL", StringComparison.OrdinalIgnoreCase)
+            || storeType.StartsWith("NUMERIC", StringComparison.OrdinalIgnoreCase)
+                ? "CAST({0} AS TEXT)"
+                : null;
+
+    public override Microsoft.EntityFrameworkCore.Storage.Json.JsonValueReaderWriter? GetJsonValueReaderWriter(Type clrType)
+    {
+        if (clrType == typeof(DateTime))
+        {
+            return SqliteJsonDateTimeReaderWriter.Instance;
+        }
+
+        if (clrType == typeof(decimal))
+        {
+            return SqliteJsonDecimalReaderWriter.Instance;
+        }
+
+        if (clrType == typeof(ulong))
+        {
+            return SqliteUInt64JsonValueReaderWriter.Instance;
+        }
+
+        if (clrType == typeof(Guid)) return SqliteJsonGuidReaderWriter.Instance;
+        if (clrType == typeof(byte[])) return SqliteJsonByteArrayReaderWriter.Instance;
+        if (clrType == typeof(DateTimeOffset)) return SqliteJsonDateTimeOffsetReaderWriter.Instance;
+        if (clrType == typeof(TimeOnly)) return SqliteJsonTimeOnlyReaderWriter.Instance;
+        if (clrType == typeof(Half)) return SqliteJsonHalfReaderWriter.Instance;
+
+        if (clrType.IsEnum && Enum.GetUnderlyingType(clrType) == typeof(ulong))
+        {
+            return (Microsoft.EntityFrameworkCore.Storage.Json.JsonValueReaderWriter?)typeof(SqliteUInt64EnumJsonValueReaderWriter<> )
+                .MakeGenericType(clrType).GetProperty("Instance")!.GetValue(null);
+        }
+
+        return null;
+    }
+
+    private static readonly Type[] IntegerAffinity =
+        [typeof(long), typeof(int), typeof(short), typeof(byte), typeof(sbyte), typeof(ushort), typeof(uint), typeof(ulong), typeof(bool)];
+    private static readonly Type[] TextAffinity =
+        [typeof(string), typeof(Guid), typeof(DateTime), typeof(DateTimeOffset), typeof(DateOnly), typeof(TimeOnly), typeof(TimeSpan), typeof(decimal)];
+    private static readonly Type[] RealAffinity = [typeof(double), typeof(float), typeof(Half)];
+
+    public override System.Data.DbType? StringParameterDbType(bool unicode, bool fixedLength)
+        => null;
+
+    public override IReadOnlyList<Type> GetClrTypes(string storeTypeBase)
+    {
+        if (Contains(storeTypeBase, "INT"))
+        {
+            return IntegerAffinity;
+        }
+
+        if (Contains(storeTypeBase, "CHAR") || Contains(storeTypeBase, "CLOB") || Contains(storeTypeBase, "TEXT"))
+        {
+            return TextAffinity;
+        }
+
+        if (Contains(storeTypeBase, "BLOB"))
+        {
+            return [typeof(byte[])];
+        }
+
+        if (Contains(storeTypeBase, "REAL") || Contains(storeTypeBase, "FLOA") || Contains(storeTypeBase, "DOUB"))
+        {
+            return RealAffinity;
+        }
+
+        if (Contains(storeTypeBase, "NUM"))
+        {
+            return [typeof(decimal)];
+        }
+
+        return [];
+    }
+
+    private static bool Contains(string value, string part)
+        => value.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
+
+    public override string? GetStoreType(Type clrType)
+        => clrType == typeof(string)
+            || clrType == typeof(char)
+            || clrType == typeof(Guid)
+            || clrType == typeof(DateTime)
+            || clrType == typeof(DateTimeOffset)
+            || clrType == typeof(DateOnly)
+            || clrType == typeof(TimeOnly)
+            || clrType == typeof(TimeSpan)
+            || clrType == typeof(decimal) ? "TEXT"
+            : clrType == typeof(byte[]) ? "BLOB"
+            : clrType == typeof(bool)
+                || clrType == typeof(byte)
+                || clrType == typeof(sbyte)
+                || clrType == typeof(short)
+                || clrType == typeof(ushort)
+                || clrType == typeof(int)
+                || clrType == typeof(uint)
+                || clrType == typeof(long)
+                || clrType == typeof(ulong) ? "INTEGER"
+            : clrType == typeof(float) || clrType == typeof(double) || clrType == typeof(Half) ? "REAL"
             : base.GetStoreType(clrType);
 
     // Precision is an EF model facet, not a reason to switch SQLite decimal storage to NUMERIC affinity. NUMERIC affinity
     // converts large decimal parameters to REAL and loses precision; TEXT preserves the exact decimal representation.
+    // SQLite affinity is expressed by the declared type, not a length-qualified type name. In particular, a bounded
+    // string remains TEXT (as in the Microsoft provider), rather than inheriting the shared ANSI VARCHAR(size) mapping.
     public override string? GetStoreType(Type clrType, StoreTypeFacets facets)
-        => clrType == typeof(decimal) ? "TEXT" : base.GetStoreType(clrType, facets);
+        => GetStoreType(clrType);
 
     // SQLite has no date, time or uuid types: Microsoft.Data.Sqlite binds them as text. A constant must be the same text, or
     // it won't compare equal to what a parameter stored.
     public override string FormatLiteral(object value, string storeType, string literal)
         => value switch
         {
+            ulong unsigned => unsigned.ToString(CultureInfo.InvariantCulture),
+            decimal exactInteger when storeType.Equals("INTEGER", StringComparison.OrdinalIgnoreCase)
+                && decimal.Truncate(exactInteger) == exactInteger
+                => exactInteger.ToString("0", CultureInfo.InvariantCulture),
             DateTime dateTime => Text(dateTime, @"yyyy\-MM\-dd HH\:mm\:ss.FFFFFFF"),
             DateTimeOffset offset => Text(offset, @"yyyy\-MM\-dd HH\:mm\:ss.FFFFFFFzzz"),
             DateOnly date => Text(date, @"yyyy\-MM\-dd"),
@@ -146,11 +338,16 @@ internal sealed class SqliteTypeMappings : AnsiTypeMappings
 }
 
 /// <summary>
-///     Dates are text, so their parts come from STRFTIME. STRFTIME moves a time with an offset to UTC, so the offset (always
-///     six characters: +hh:mm) is cut off first, leaving the parts of the value's own time.
+///     Dates are text, so DateTime parts come from STRFTIME. DateTimeOffset components and methods stay client-side, as in
+///     Microsoft's SQLite provider; SQLite's date functions normalize offsets and keep only milliseconds.
 /// </summary>
 internal sealed class SqliteFunctions : FunctionSyntax
 {
+    public override bool SupportsConvertToDecimal => false;
+    public override string? TimeSpanAdd => "ef_timespan_add({0}, {1})";
+    // SQLite's randomblob supplies 128 random bits; the 32-character N-format hex string is accepted by Guid.Parse.
+    public override string? NewGuid => "lower(hex(randomblob(16)))";
+
     public override string? BitwiseAnd => "{0} & {1}";
     public override string? BitwiseOr => "{0} | {1}";
     public override string? BitwiseNot => "~{0}";
@@ -158,6 +355,8 @@ internal sealed class SqliteFunctions : FunctionSyntax
     // No exclusive or operator: (a | b) - (a & b), which equals it for integers. Behaviour reference (not copied):
     // https://github.com/dotnet/efcore/blob/v10.0.11/src/EFCore.Sqlite.Core/Query/Internal/SqliteSqlTranslatingExpressionVisitor.cs
     public override string? ExclusiveOr => "(({0} | {1}) - ({0} & {1}))";
+    public override string? LeftShift => "({0} << {1})";
+    public override string? RightShift => "({0} >> {1})";
 
     // The % operator, as the database's EF Core provider writes it.
     public override string? Modulo => null;
@@ -242,10 +441,20 @@ internal sealed class SqliteFunctions : FunctionSyntax
 
     // NUMERIC affinity stores a whole decimal as an INTEGER, and SQLite divides two INTEGERs as integers; its % truncates
     // both operands to integers, where MOD keeps the fraction (SQLite 3.35's math functions).
-    public override string? DecimalDivide => "CAST({0} AS REAL) / {1}";
+    public override string? DecimalDivide => "ef_divide({0}, {1})";
+    public override string? DecimalAdd => "ef_add({0}, {1})";
+    public override string? DecimalSubtract => "ef_add({0}, ef_negate({1}))";
+    public override string? DecimalMultiply => "ef_multiply({0}, {1})";
+    public override string? DecimalModulo => "ef_mod({0}, {1})";
+    public override string? DecimalNegate => "ef_negate({0})";
+    public override string? DecimalSum => "ef_sum({0})";
+    public override string? DecimalAverage => "ef_avg({0})";
+    public override string? DecimalMinimum => "ef_min({0})";
+    public override string? DecimalMaximum => "ef_max({0})";
+    public override string? DecimalCompare => "ef_compare({0}, {1})";
+    public override string? DecimalCollation => "EF_DECIMAL";
     public override string? FractionalModulo => "MOD({0}, {1})";
 
-    public override string? OffsetDateTime => "SUBSTR({0}, 1, LENGTH({0}) - 6)";
     public override string? TrimStart => "LTRIM({0})";
     public override string? TrimEnd => "RTRIM({0})";
 
@@ -274,6 +483,9 @@ internal sealed class SqliteFunctions : FunctionSyntax
     public override string? Hour => "CAST(STRFTIME('%H', {0}) AS INTEGER)";
     public override string? Minute => "CAST(STRFTIME('%M', {0}) AS INTEGER)";
     public override string? Second => "CAST(STRFTIME('%S', {0}) AS INTEGER)";
+
+    // The upstream SQLite provider leaves DateTimeOffset component and method translation to client evaluation.
+    public override string? OffsetDateTime => null;
 }
 
 internal static class SqliteJson
@@ -291,6 +503,11 @@ internal static class SqliteJson
     {
         StoresDocumentAsText = true,
         ArrayElements = "(SELECT CAST(key AS INTEGER) AS {1}, CAST(value AS {3}) AS {2} FROM json_each({0}))",
-        ArrayElementsTextType = "TEXT"
+        ArrayElementsTextType = "TEXT",
+        ArrayElementsBinaryValue = "ef_bytes_from_json",
+        ArrayElementsDateTimeFromText = "ef_datetime_from_json",
+        ArrayElementsDateTimeOffsetFromText = "ef_datetimeoffset_from_json",
+        ArrayElementsTimeOnlyFromText = "ef_timeonly_from_json",
+        ArrayElementsGuidFromText = "ef_guid_from_json"
     };
 }

@@ -33,7 +33,7 @@ public class AdoNetDataSourcesTests
     }
 
     [Fact]
-    public void Eviction_removes_one_entry_and_disposes_its_data_source()
+    public void Eviction_removes_one_entry_but_keeps_existing_connections_usable_until_provider_disposal()
     {
         var factory = new CountingFactory();
         using var sources = new AdoNetDataSources();
@@ -43,7 +43,11 @@ public class AdoNetDataSourcesTests
         Assert.True(sources.Evict(factory, "Data Source=retired"));
 
         Assert.Equal(1, sources.Count);
-        Assert.Single(factory.Created, d => d.Disposed);
+        Assert.All(factory.Created, d => Assert.False(d.Disposed));
+
+        sources.Dispose();
+
+        Assert.All(factory.Created, d => Assert.True(d.Disposed));
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using NpgsqlTypes;
 using System.Net;
+using System.Net.NetworkInformation;
 
 namespace pengdows.efcore.adonet.postgresql.Tests;
 
@@ -53,6 +54,28 @@ public sealed class PostgreSqlUpstreamGapFakeDbTests
         var mappings = context.GetService<IRelationalTypeMappingSource>();
 
         Assert.NotNull(mappings.FindMapping(typeof(NpgsqlRange<int>), "int4range"));
+    }
+
+    [Fact]
+    public void Native_network_types_have_json_reader_writers()
+    {
+        var db = new FakePostgreSql();
+        using var context = db.Context<NetworkContext>(options => new NetworkContext(options));
+        var mappings = context.GetService<IRelationalTypeMappingSource>();
+
+        Assert.NotNull(mappings.FindMapping(typeof(IPAddress), "inet")!.JsonValueReaderWriter);
+        Assert.NotNull(mappings.FindMapping(typeof(PhysicalAddress), "macaddr")!.JsonValueReaderWriter);
+    }
+
+    [Fact]
+    public void Collation_names_are_quoted_as_identifiers()
+    {
+        var db = new FakePostgreSql();
+        using var context = db.Context<CollationContext>(options => new CollationContext(options));
+
+        var sql = context.Rows.Where(row => EF.Functions.Collate(row.Name, "C") == "x").ToQueryString();
+
+        Assert.Contains("COLLATE \"C\"", sql, StringComparison.Ordinal);
     }
 
     private sealed class Row
@@ -106,6 +129,17 @@ public sealed class PostgreSqlUpstreamGapFakeDbTests
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
             => modelBuilder.Entity<RangeRow>().Property(row => row.Bounds).HasColumnType("int4range");
+    }
+
+    private sealed class CollationRow
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
+
+    private sealed class CollationContext(DbContextOptions<CollationContext> options) : DbContext(options)
+    {
+        public DbSet<CollationRow> Rows => Set<CollationRow>();
     }
 
 }

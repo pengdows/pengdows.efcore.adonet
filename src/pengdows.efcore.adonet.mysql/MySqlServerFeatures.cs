@@ -6,27 +6,69 @@ namespace pengdows.efcore.adonet.mysql;
 ///     https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql/blob/14c2cd558e37c71e7a2fca75e339ef902effdf60/src/EFCore.MySql/Infrastructure/MySqlServerVersion.cs
 ///     https://github.com/PomeloFoundation/Pomelo.EntityFrameworkCore.MySql/blob/14c2cd558e37c71e7a2fca75e339ef902effdf60/src/EFCore.MySql/Infrastructure/MariaDbServerVersion.cs
 /// </summary>
-internal sealed record MySqlServerFeatures(
-    bool LateralJoins,
-    bool OuterReferencesInDerivedTables,
-    bool WindowFunctions,
-    bool JsonTable,
-    bool JsonEquals,
-    bool TableValueConstructor,
-    bool RegexpFunctions,
-    bool GeometryAxisOrder,
-    bool ExpressionDefaults,
-    bool ColumnSrid,
-    bool DescendingIndexes,
-    bool RenameColumn,
-    bool GeographicDistance,
-    bool DistanceSphere)
+public sealed record MySqlServerFeatures
 {
-    // The oldest servers with the JSON functions every MySqlDialect writes: MySQL 5.7.8, and MariaDB 10.2.4 (JSON_COMPACT).
-    public static readonly Version OldestMySql = new(5, 7, 8);
-    public static readonly Version OldestMariaDb = new(10, 2, 4);
+    internal MySqlServerFeatures(
+        bool lateralJoins,
+        bool outerReferencesInDerivedTables,
+        bool windowFunctions,
+        bool jsonTable,
+        bool jsonEquals,
+        bool tableValueConstructor,
+        bool regexpFunctions,
+        bool geometryAxisOrder,
+        bool expressionDefaults,
+        bool columnSrid,
+        bool descendingIndexes,
+        bool renameColumn,
+        bool geographicDistance,
+        bool distanceSphere,
+        bool forShareSyntax,
+        bool lockingNoWait,
+        bool lockingSkipLocked)
+    {
+        LateralJoins = lateralJoins;
+        OuterReferencesInDerivedTables = outerReferencesInDerivedTables;
+        WindowFunctions = windowFunctions;
+        JsonTable = jsonTable;
+        JsonEquals = jsonEquals;
+        TableValueConstructor = tableValueConstructor;
+        RegexpFunctions = regexpFunctions;
+        GeometryAxisOrder = geometryAxisOrder;
+        ExpressionDefaults = expressionDefaults;
+        ColumnSrid = columnSrid;
+        DescendingIndexes = descendingIndexes;
+        RenameColumn = renameColumn;
+        GeographicDistance = geographicDistance;
+        DistanceSphere = distanceSphere;
+        ForShareSyntax = forShareSyntax;
+        LockingNoWait = lockingNoWait;
+        LockingSkipLocked = lockingSkipLocked;
+    }
 
-    public static MySqlServerFeatures For(bool mariaDb, Version? version)
+    public bool LateralJoins { get; }
+    public bool OuterReferencesInDerivedTables { get; }
+    public bool WindowFunctions { get; }
+    public bool JsonTable { get; }
+    public bool JsonEquals { get; }
+    public bool TableValueConstructor { get; }
+    public bool RegexpFunctions { get; }
+    public bool GeometryAxisOrder { get; }
+    public bool ExpressionDefaults { get; }
+    public bool ColumnSrid { get; }
+    public bool DescendingIndexes { get; }
+    public bool RenameColumn { get; }
+    public bool GeographicDistance { get; }
+    public bool DistanceSphere { get; }
+    public bool ForShareSyntax { get; }
+    public bool LockingNoWait { get; }
+    public bool LockingSkipLocked { get; }
+
+    // The oldest servers with the JSON functions every MySqlDialect writes: MySQL 5.7.8, and MariaDB 10.2.4 (JSON_COMPACT).
+    internal static readonly Version OldestMySql = new(5, 7, 8);
+    internal static readonly Version OldestMariaDb = new(10, 2, 4);
+
+    internal static MySqlServerFeatures For(bool mariaDb, Version? version)
         => mariaDb ? MariaDb(version) : MySql(version);
 
     private static MySqlServerFeatures MySql(Version? version)
@@ -35,20 +77,23 @@ internal sealed record MySqlServerFeatures(
             => (version == null) || (version >= new Version(major, minor, build));
 
         return new MySqlServerFeatures(
-            LateralJoins: From(8, 0, 14),
-            OuterReferencesInDerivedTables: From(8, 0, 14),
-            WindowFunctions: From(8, 0, 0),
-            JsonTable: From(8, 0, 4),
-            JsonEquals: true,
-            TableValueConstructor: From(8, 0, 19),
-            RegexpFunctions: From(8, 0, 4),
-            GeometryAxisOrder: From(8, 0, 1),
-            ExpressionDefaults: From(8, 0, 13),
-            ColumnSrid: From(8, 0, 3),
-            DescendingIndexes: From(8, 0, 1),
-            RenameColumn: From(8, 0, 0),
-            GeographicDistance: From(8, 0, 0),
-            DistanceSphere: From(8, 0, 0));
+            lateralJoins: From(8, 0, 14),
+            outerReferencesInDerivedTables: From(8, 0, 14),
+            windowFunctions: From(8, 0, 0),
+            jsonTable: From(8, 0, 4),
+            jsonEquals: true,
+            tableValueConstructor: From(8, 0, 19),
+            regexpFunctions: From(8, 0, 4),
+            geometryAxisOrder: From(8, 0, 1),
+            expressionDefaults: From(8, 0, 13),
+            columnSrid: From(8, 0, 3),
+            descendingIndexes: From(8, 0, 1),
+            renameColumn: From(8, 0, 0),
+            geographicDistance: From(8, 0, 0),
+            distanceSphere: From(8, 0, 0),
+            forShareSyntax: From(8, 0, 1),
+            lockingNoWait: From(8, 0, 1),
+            lockingSkipLocked: From(8, 0, 1));
     }
 
     // MariaDB has no LATERAL (MDEV-19078), reads no outer row from a derived table, has no axis-order option and measures no
@@ -66,19 +111,22 @@ internal sealed record MySqlServerFeatures(
             || ((version.Major == 10) && (version.Minor == 3) && (version.Build >= 29))
             || ((version.Major == 10) && (version.Minor == 2) && (version.Build >= 38));
         return new MySqlServerFeatures(
-            LateralJoins: false,
-            OuterReferencesInDerivedTables: false,
-            WindowFunctions: From(10, 2, 0),
-            JsonTable: From(10, 6, 0),
-            JsonEquals: From(10, 7, 0),
-            TableValueConstructor: From(10, 3, 3),
-            RegexpFunctions: true,
-            GeometryAxisOrder: false,
-            ExpressionDefaults: From(10, 2, 7),
-            ColumnSrid: true,
-            DescendingIndexes: true,
-            RenameColumn: From(10, 5, 2),
-            GeographicDistance: false,
-            DistanceSphere: distanceSphere);
+            lateralJoins: false,
+            outerReferencesInDerivedTables: false,
+            windowFunctions: From(10, 2, 0),
+            jsonTable: From(10, 6, 0),
+            jsonEquals: From(10, 7, 0),
+            tableValueConstructor: From(10, 3, 3),
+            regexpFunctions: true,
+            geometryAxisOrder: false,
+            expressionDefaults: From(10, 2, 7),
+            columnSrid: true,
+            descendingIndexes: true,
+            renameColumn: From(10, 5, 2),
+            geographicDistance: false,
+            distanceSphere: distanceSphere,
+            forShareSyntax: false,
+            lockingNoWait: From(10, 3, 0),
+            lockingSkipLocked: From(10, 6, 0));
     }
 }
